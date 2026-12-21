@@ -68,8 +68,16 @@ export const updateProfile = (body: ProfileUpdate) =>
 export const createMcpToken = () => apiFetch<McpToken>("/api/me/tokens", post());
 export const revokeToken = (id: string) => apiFetch<void>(`/api/me/tokens/${encodeURIComponent(id)}`, { method: "DELETE" });
 export const getCart = () => apiFetch<Cart>("/api/cart");
+export const addToCart = (dish_id: string, quantity = 1, replace_cart = false) =>
+  apiFetch<Cart>("/api/cart/items", post({ dish_id, quantity, replace_cart }));
+export const updateCartQty = (dish_id: string, quantity: number) =>
+  apiFetch<Cart>(`/api/cart/items/${encodeURIComponent(dish_id)}`, { method: "PATCH", body: JSON.stringify({ quantity }) });
+export const removeCartItem = (dish_id: string) =>
+  apiFetch<Cart>(`/api/cart/items/${encodeURIComponent(dish_id)}`, { method: "DELETE" });
+export const clearCart = () => apiFetch<Cart>("/api/cart", { method: "DELETE" });
 export const getOrder = (id: string) => apiFetch<Order>(`/api/orders/${encodeURIComponent(id)}`);
 export const listOrders = () => apiFetch<Order[]>("/api/orders");
+export const cancelOrder = (id: string) => apiFetch<Order>(`/api/orders/${encodeURIComponent(id)}/cancel`, post());
 export const searchRestaurants = (params: Record<string, string>) =>
   apiFetch<SearchOut>(`/api/restaurants?${new URLSearchParams(params)}`);
 export const getMenu = (id: string) => apiFetch<MenuOut>(`/api/restaurants/${encodeURIComponent(id)}/menu`);

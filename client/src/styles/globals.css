@@ -1,18 +1,47 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Public Sans", system-ui, sans-serif;
-  /* Curry-leaf green for actions, chilli for refusals and warnings. */
-  --color-leaf-700: #1d5c40;
-  --color-leaf-600: #23704e;
-  --color-leaf-50: #eef6f1;
-  --color-chilli-700: #a3321f;
-  --color-chilli-50: #fbefec;
+  --font-sans: "Instrument Sans", system-ui, -apple-system, sans-serif;
+
+  /* Food-app palette inspired by the DoorDash UI reference: crisp white ground, warm neutrals, vermilion red CTAs, semantic green. */
+  --color-brand-700: #c21200;
+  --color-brand-600: #d91400;
+  --color-brand-500: #eb1700;
+  --color-brand-50: #fef1f0;
+
+  --color-ink-900: #191919;
+  --color-ink-700: #3d3d3d;
+  --color-ink-600: #606060;
+  --color-ink-500: #767676;
+
+  --color-surface-50: #f7f7f7;
+  --color-surface-100: #efefef;
+  --color-line-200: #e7e7e7;
+  --color-line-300: #d6d6d6;
+
+  --color-leaf-700: #00704a;
+  --color-leaf-600: #00875a;
+  --color-leaf-50: #edf8f3;
+
+  --color-chilli-700: #b41e0e;
+  --color-chilli-50: #fef1f0;
+}
+
+body {
+  background-color: #ffffff;
+  color: var(--color-ink-900);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-leaf-700);
+  outline: 2px solid var(--color-ink-900);
   outline-offset: 2px;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

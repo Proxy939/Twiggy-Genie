@@ -35,41 +35,74 @@ export default function SignupPage() {
   }
 
   return (
-    <>
+    <div className="min-h-dvh bg-surface-50">
       <Nav me={null} />
       <main className="mx-auto flex max-w-lg flex-col gap-5 px-4 py-10">
-        <h1 className="text-2xl font-semibold">Create an account</h1>
-        <form onSubmit={submit} className="flex flex-col gap-4">
-          <label className="flex flex-col gap-1">
-            <span className="font-medium">Email</span>
-            <input className={field} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="font-medium">Password</span>
-            <input
-              className={field}
-              type="password"
-              required
-              minLength={8}
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            <span className="text-sm text-neutral-600">At least 8 characters.</span>
-          </label>
-          <ProfileFields value={profile} onChange={setProfile} />
-          {error && <p role="alert" className="text-chilli-700">{error}</p>}
-          <button className={btn} disabled={busy}>
-            {busy ? "Creating account…" : "Create account"}
-          </button>
-        </form>
-        <p>
-          Have an account?{" "}
-          <Link href="/login" className="font-semibold text-leaf-700 underline underline-offset-4">
-            Sign in
-          </Link>
-        </p>
+        <div className="flex justify-center">
+          <div className="inline-flex rounded-full bg-surface-100 p-1 text-sm font-semibold">
+            <Link href="/login" className="rounded-full px-5 py-1.5 text-ink-600 hover:text-ink-900">
+              Sign in
+            </Link>
+            <span className="rounded-full bg-ink-900 px-5 py-1.5 text-white">Sign up</span>
+          </div>
+        </div>
+
+        <section className="flex flex-col gap-5 rounded-2xl border border-line-200 bg-white p-6 sm:p-7">
+          <div>
+            <h1 className="text-2xl font-bold tracking-[-0.02em] text-ink-900">Create an account</h1>
+            <p className="mt-1 text-sm text-ink-600">Set your city, diet, and allergies once so every order stays safe.</p>
+          </div>
+
+          <form onSubmit={submit} className="flex flex-col gap-4">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold text-ink-900">Email</span>
+              <input
+                className={field}
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold text-ink-900">Password</span>
+              <input
+                className={field}
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                placeholder="At least 8 characters"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <span className="text-xs text-ink-600">At least 8 characters.</span>
+            </label>
+
+            <div className="border-t border-line-200 pt-2 flex flex-col gap-4">
+              <ProfileFields value={profile} onChange={setProfile} />
+            </div>
+
+            {error && (
+              <p role="alert" className="rounded-xl bg-chilli-50 px-3.5 py-2.5 text-sm font-medium text-chilli-700">
+                {error}
+              </p>
+            )}
+            <button type="submit" className={`${btn} mt-1 w-full`} disabled={busy}>
+              {busy ? "Creating account…" : "Create account"}
+            </button>
+          </form>
+
+          <p className="text-center text-sm text-ink-600">
+            Have an account?{" "}
+            <Link href="/login" className="font-semibold text-brand-600 hover:underline">
+              Sign in
+            </Link>
+          </p>
+        </section>
       </main>
-    </>
+    </div>
   );
 }

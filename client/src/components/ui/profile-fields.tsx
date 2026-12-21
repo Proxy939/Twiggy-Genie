@@ -10,21 +10,28 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
   const set = (patch: Partial<ProfileDraft>) => onChange({ ...value, ...patch });
   return (
     <>
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">Name</span>
-        <input className={field} value={value.name ?? ""} onChange={(e) => set({ name: e.target.value })} autoComplete="name" />
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-semibold text-ink-900">Name</span>
+        <input
+          className={field}
+          placeholder="Your name"
+          value={value.name ?? ""}
+          onChange={(e) => set({ name: e.target.value })}
+          autoComplete="name"
+        />
       </label>
+
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1">
-          <span className="font-medium">City</span>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold text-ink-900">City</span>
           <select className={field} value={value.city} onChange={(e) => set({ city: e.target.value })}>
             {CITIES.map((c) => (
               <option key={c}>{c}</option>
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1">
-          <span className="font-medium">Diet</span>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold text-ink-900">Diet</span>
           <select className={field} value={value.diet} onChange={(e) => set({ diet: e.target.value })}>
             {DIETS.map(([v, l]) => (
               <option key={v} value={v}>
@@ -34,40 +41,50 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
           </select>
         </label>
       </div>
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">Delivery address</span>
+
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-semibold text-ink-900">Delivery address</span>
         <input
           className={field}
+          placeholder="Flat, street, landmark"
           value={value.address_text ?? ""}
           onChange={(e) => set({ address_text: e.target.value })}
           autoComplete="street-address"
         />
-        <span className="text-sm text-neutral-600">Delivery times are measured from the city centre.</span>
+        <span className="text-xs text-ink-600">Delivery times are measured from the city centre.</span>
       </label>
-      <fieldset className="flex flex-col gap-1">
-        <legend className="font-medium">Allergies</legend>
-        <p className="text-sm text-neutral-600">Dishes with these never reach your cart.</p>
+
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="text-sm font-semibold text-ink-900">Allergies</legend>
+        <p className="text-xs text-ink-600">Dishes with these never reach your cart.</p>
         <div className="mt-1 flex flex-wrap gap-2">
           {ALLERGENS.map((a) => (
-            <label key={a} className="flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-neutral-300 px-3 has-checked:border-leaf-700 has-checked:bg-leaf-50">
+            <label
+              key={a}
+              className="flex min-h-9 cursor-pointer items-center gap-2 rounded-full bg-surface-100 px-3.5 text-sm font-semibold text-ink-900 transition-colors hover:bg-line-200 has-checked:bg-ink-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-ink-900 has-focus-visible:outline-offset-2"
+            >
               <input
                 type="checkbox"
                 checked={value.allergens.includes(a)}
-                onChange={(e) => set({ allergens: e.target.checked ? [...value.allergens, a] : value.allergens.filter((x) => x !== a) })}
-                className="accent-leaf-700"
+                onChange={(e) =>
+                  set({ allergens: e.target.checked ? [...value.allergens, a] : value.allergens.filter((x) => x !== a) })
+                }
+                className="sr-only"
               />
-              {allergenLabel(a)}
+              <span>{allergenLabel(a)}</span>
             </label>
           ))}
         </div>
       </fieldset>
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">Usual budget per order (₹, optional)</span>
+
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-semibold text-ink-900">Usual budget per order (₹, optional)</span>
         <input
           className={field}
           type="number"
           min={1}
           max={50000}
+          placeholder="e.g. 400"
           inputMode="numeric"
           value={value.default_budget_inr ?? ""}
           onChange={(e) => set({ default_budget_inr: e.target.value ? Number(e.target.value) : null })}

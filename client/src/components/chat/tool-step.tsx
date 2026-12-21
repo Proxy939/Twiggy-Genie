@@ -36,16 +36,26 @@ function label({ name, state, input, output }: Step, city: string): string {
   }
 }
 
-/** One readable line per tool call, with the raw call one click away. */
+/** One compact pill per tool call, with raw inputs one click away. */
 export function ToolStep({ step, city }: { step: Step; city: string }) {
   const failed = step.state === "output-error" || step.output?.error;
+  const done = step.state === "output-available";
   return (
-    <details className="group text-sm" data-testid="tool-step">
-      <summary className="flex cursor-pointer list-none items-center gap-2 text-neutral-600 hover:text-neutral-900">
-        <span aria-hidden className={`size-1.5 rounded-full ${failed ? "bg-chilli-700" : step.state === "output-available" ? "bg-leaf-700" : "animate-pulse bg-neutral-400"}`} />
-        <span className={failed ? "text-chilli-700" : ""}>{step.errorText ? `Failed: ${step.errorText}` : label(step, city)}</span>
+    <details className="group self-start text-[13px]" data-testid="tool-step">
+      <summary
+        className={`inline-flex cursor-pointer list-none items-center gap-2 rounded-full border px-3 py-1 font-medium transition-colors ${
+          failed
+            ? "border-chilli-700/25 bg-chilli-50 text-chilli-700"
+            : "border-line-200 bg-surface-50 text-ink-700 hover:bg-surface-100"
+        }`}
+      >
+        <span
+          aria-hidden
+          className={`size-1.5 rounded-full ${failed ? "bg-chilli-700" : done ? "bg-leaf-600" : "animate-pulse bg-brand-500"}`}
+        />
+        <span>{step.errorText ? `Failed: ${step.errorText}` : label(step, city)}</span>
       </summary>
-      <pre className="mt-1 max-h-48 overflow-auto rounded-md bg-neutral-100 p-2 text-xs whitespace-pre-wrap">
+      <pre className="mt-1.5 max-h-48 max-w-full overflow-auto rounded-xl bg-surface-100 p-2.5 text-xs whitespace-pre-wrap text-ink-700">
         {step.name}({JSON.stringify(step.input ?? {}, null, 1)})
       </pre>
     </details>
