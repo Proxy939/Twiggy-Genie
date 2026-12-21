@@ -1,0 +1,60 @@
+# Secrets (only *.example files are committed)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+npm-debug.log*
+
+# Logs, temp, local databases, uploads
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.sqlite
+*.sqlite3
+*.db
+uploads/
+*.mp3
+*.wav
+
+# Generated data. Raw official dataset in server/data/raw IS committed.
+server/data/processed/*
+!server/data/processed/.gitkeep
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Original download of the dataset; the committed copy is server/data/raw
+/1797832421911-twiggy_genie_v1/
+
+# Private project notes, plans and agent tooling (public repo carries source code only).
+# Put every new non-source document in docs/ so it stays ignored.
+/docs/
+/Twiggy_Genie_Research_Report.md
+/.agents/
+/.kiro/
+/skills-lock.json
