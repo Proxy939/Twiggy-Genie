@@ -34,6 +34,16 @@ class Settings(BaseSettings):
     ai_fallback_on_quota: bool = True
     sarvam_stt_model: str = "saaras:v4"
     sarvam_tts_model: str = "bulbul:v4-flash"
+    # Daily caps on paid Sarvam calls (IST day). Over a cap, chat uses Gemini only and voice
+    # returns E_VOICE_LIMIT, so the client uses the browser voice. Judges (JUDGE_EMAILS) count
+    # separately. /mcp, the commerce API and /api/eval/token are never capped here.
+    chat_user_daily_limit: int = 5
+    chat_daily_limit: int = 15
+    voice_user_daily_limit: int = 3
+    voice_daily_limit: int = 10
+    judge_emails: str = ""
+    judge_chat_daily_limit: int = 100
+    judge_voice_daily_limit: int = 30
 
     # Ordering rules
     delivery_speed_kmh: float = 20
@@ -75,6 +85,10 @@ class Settings(BaseSettings):
             "http://localhost:6274",
             "http://127.0.0.1:6274",
         ]
+
+    @property
+    def judge_email_set(self) -> set[str]:
+        return {e.lower() for e in _split(self.judge_emails)}
 
     @property
     def mcp_allowed_host_list(self) -> list[str]:

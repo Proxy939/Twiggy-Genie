@@ -11,6 +11,7 @@ from pydantic_ai.messages import ModelRequest, ModelResponse, ToolCallPart, Tool
 from pydantic_ai.models.function import DeltaToolCall, FunctionModel
 
 from app.ai import providers
+from app.core.config import settings
 
 
 def _turns(messages):
@@ -43,7 +44,7 @@ def stub(monkeypatch, policy):
             yield {0: DeltaToolCall(name=name, json_args=json.dumps(args))}
 
     model = FunctionModel(stream_function=stream)
-    monkeypatch.setattr(providers, "chat_setup", lambda: (model, []))
+    monkeypatch.setattr(providers, "chat_setup", lambda use_sarvam=True: (model, []))
     return seen
 
 
@@ -279,6 +280,49 @@ def test_chat_is_private_and_needs_login(monkeypatch, api, user):
     body = {"id": chat, "trigger": "submit-message", "messages": [message]}
     assert user().post("/api/chat", json=body).status_code == 404
     assert api.post("/api/chat", json=body).status_code == 401
+
+
+def test_chat_cap_degrades_to_gemini_and_judges_count_apart(monkeypatch, api, user):
+    stub(monkeypatch, lambda *a: "Hi.")
+    used = []
+    stubbed = providers.chat_setup
+
+    def chat_setup(use_sarvam=True):
+        used.append(use_sarvam)
+        return stubbed()
+
+    monkeypatch.setattr(providers, "chat_setup", chat_setup)
+    monkeypatch.setattr(settings, "chat_user_daily_limit", 1)
+    client = user()
+    say(client, str(uuid.uuid4()), "hello")
+    say(client, str(uuid.uuid4()), "hello again")
+    assert used == [True, False]  # second message: Sarvam left out, so chat runs on Gemini
+
+    email = f"judge-{uuid.uuid4().hex[:8]}@example.com"
+    signup = {"email": email, "password": "correct horse battery", "city": "Pune", "diet": "veg"}
+    token = api.post("/api/auth/signup", json=signup).json()["token"]
+    monkeypatch.setattr(settings, "judge_emails", email.upper())
+    monkeypatch.setattr(settings, "chat_daily_limit", 0)  # public pool used up
+    judge = user()
+    judge.headers["Authorization"] = f"Bearer {token}"
+    say(judge, str(uuid.uuid4()), "hello")
+    assert used[-1] is True
+
+
+def test_capped_chat_setup_leaves_sarvam_out(monkeypatch):
+    from app.core.exceptions import RateLimitedError
+
+    monkeypatch.setattr(providers, "_models", lambda: (("sarvam", "S"), ("gemini", "G")))
+    assert providers.chat_setup(use_sarvam=False) == ("G", [])
+    monkeypatch.setattr(providers, "_models", lambda: (("sarvam", "S"),))
+    with pytest.raises(RateLimitedError):
+        providers.chat_setup(use_sarvam=False)
+
+
+def test_voice_cap_tells_the_client_to_use_the_browser_voice(monkeypatch, user):
+    monkeypatch.setattr(settings, "voice_user_daily_limit", 0)
+    r = user().post("/api/tts", json={"text": "hello"})
+    assert r.status_code == 429 and r.json()["error"]["code"] == "E_VOICE_LIMIT"
 
 
 @pytest.mark.parametrize(

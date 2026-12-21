@@ -58,6 +58,8 @@ Thumbs.db
 /.agents/
 /.kiro/
 /skills-lock.json
+# Held back until the owner approves publishing it.
+/ARCHITECTURE.md
 
 # Design-skill and Playwright output (screenshots, reports)
 .taste-skill/

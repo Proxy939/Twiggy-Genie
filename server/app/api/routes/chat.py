@@ -16,6 +16,7 @@ from app.agent.orchestration.genie import agent
 from app.agent.prompts.genie import turn_facts
 from app.ai import providers
 from app.api.dependencies.auth import require_user
+from app.core import usage_caps
 from app.db.session import get_session
 from app.modules.auth.service import Principal
 from app.modules.carts.service import view_cart
@@ -51,9 +52,11 @@ async def chat(
     )
     user_id = principal.user_id
     session_id = await store.open_session(session, user_id, adapter.run_input.id)
-    model, capabilities = providers.chat_setup()
     holder = await store.lock(session_id)
     try:
+        model, capabilities = providers.chat_setup(
+            await usage_caps.allow(session, user_id, "chat")
+        )
         turn = Turn(user_id, session_id, uuid.uuid4(), datetime.now(UTC))
         profile = await get_profile(session, user_id)
         facts = turn_facts(
