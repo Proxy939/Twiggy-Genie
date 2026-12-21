@@ -34,9 +34,7 @@ export function MicButton({ onText, disabled }: { onText: (text: string) => void
         setError(
           e instanceof ApiError && e.code === "E_AI_NOT_CONFIGURED"
             ? "Voice input isn't set up on this server yet. Type your message instead."
-            : e instanceof ApiError && e.code === "E_VOICE_LIMIT"
-              ? "Voice input has reached today's limit. Type your message instead."
-              : "Couldn't turn the recording into text. Try again or type your message.",
+            : "Couldn't turn the recording into text. Try again or type your message.",
         );
       }
       setState("idle");

@@ -8,7 +8,7 @@ from pydantic_ai.models import Model
 from app.ai.providers import gemini, sarvam
 from app.ai.providers.base import should_fall_back
 from app.core.config import settings
-from app.core.exceptions import RateLimitedError, UnavailableError
+from app.core.exceptions import UnavailableError
 
 
 @lru_cache
@@ -18,15 +18,9 @@ def _models() -> tuple[tuple[str, Model], ...]:
     return tuple((name, m) for name in order if (m := builders[name]()) is not None)
 
 
-def chat_setup(use_sarvam: bool = True) -> tuple[Model, list]:
-    """(primary model, capabilities). Built once per process so HTTP clients are reused.
-    use_sarvam=False (a usage cap is used up) leaves Sarvam out, so chat runs on Gemini."""
-    configured = _models()
-    models = [m for name, m in configured if use_sarvam or name != "sarvam"]
-    if not models and configured:
-        raise RateLimitedError(
-            "Genie has used today's chat limit. Try again tomorrow.", "E_CHAT_LIMIT"
-        )
+def chat_setup() -> tuple[Model, list]:
+    """(primary model, capabilities). Built once per process so HTTP clients are reused."""
+    models = [m for _, m in _models()]
     if not models:
         raise UnavailableError("Chat is not configured on this server.", "E_AI_NOT_CONFIGURED")
     primary, *rest = models
