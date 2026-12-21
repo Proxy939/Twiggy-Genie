@@ -7,7 +7,6 @@ from app.api.routes import api_router
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
-from app.mcp.auth import BearerAuthMiddleware
 from app.mcp.server import mcp, mcp_app
 
 configure_logging()
@@ -30,6 +29,6 @@ app.add_middleware(
 )
 register_exception_handlers(app)
 app.include_router(api_router)
-
-# mcp_app serves the endpoint at /mcp; mounted last so it never shadows /api routes.
-app.mount("/", BearerAuthMiddleware(mcp_app))
+# mcp_app serves the endpoint at /mcp and checks bearer tokens itself;
+# mounted last so it never shadows /api routes.
+app.mount("/", mcp_app)

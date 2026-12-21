@@ -25,8 +25,8 @@ def check(label: str, rows: list[dict], required: set[str], errors: list[str]) -
             errors.append(f"{label} {r.get('id')}: missing {missing}")
 
 
-def main() -> int:
-    raw = Path(sys.argv[1] if len(sys.argv) > 1 else "data/raw")
+def validate(raw: Path) -> tuple[list[str], list[dict], list[dict]]:
+    """Return (errors, restaurants, dishes) read from the JSON files; prints the summary."""
     errors: list[str] = []
     rest_json = json.loads((raw / "restaurants.json").read_text(encoding="utf-8"))
     dish_json = json.loads((raw / "dishes.json").read_text(encoding="utf-8"))
@@ -57,6 +57,11 @@ def main() -> int:
     print(f"errors:      {len(errors)}")
     for e in errors:
         print("  -", e)
+    return errors, rest_json, dish_json
+
+
+def main() -> int:
+    errors, _, _ = validate(Path(sys.argv[1] if len(sys.argv) > 1 else "data/raw"))
     return 1 if errors else 0
 
 

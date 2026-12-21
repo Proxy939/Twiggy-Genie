@@ -3,6 +3,11 @@ from typing import Literal
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
+
+
+def _split(value: str) -> list[str]:
+    return [v.strip() for v in value.split(",") if v.strip()]
 
 
 class Settings(BaseSettings):
@@ -11,26 +16,64 @@ class Settings(BaseSettings):
     environment: Literal["development", "test", "production"] = "development"
     log_level: str = "INFO"
 
+    # Database: DATABASE_URL is the app (pooled) URL; MIGRATIONS_DATABASE_URL the direct one.
     database_url: str = "postgresql+asyncpg://twiggy:twiggy@localhost:5432/twiggy"
-    cors_origins: str = "http://localhost:3000"
-    secret_key: str = "change-me"
+    migrations_database_url: str = ""
 
+    # Network
+    cors_origins: str = "http://localhost:3000"
+    mcp_allowed_hosts: str = "localhost,localhost:*,127.0.0.1,127.0.0.1:*"
+
+    # AI
     ai_provider: Literal["sarvam", "gemini"] = "sarvam"
     sarvam_api_key: str = ""
+    sarvam_model: str = "sarvam-105b"
     gemini_api_key: str = ""
+    gemini_model: str = ""
+    ai_fallback_on_quota: bool = True
 
-    @field_validator("database_url")
+    # Ordering rules
+    delivery_speed_kmh: float = 20
+    confirmation_ttl_seconds: int = 300
+    high_value_threshold_inr: int = 2000
+    sim_speed: float = 1
+    enforce_open_hours: bool = False
+
+    # Tokens (web tokens expire after TOKEN_TTL_HOURS; MCP tokens never expire but are revocable)
+    token_ttl_hours: int = 720
+    eval_token_ttl_hours: int = 24
+
+    @field_validator("database_url", "migrations_database_url")
     @classmethod
     def _use_asyncpg(cls, url: str) -> str:
+        if not url:
+            return url
         # Managed hosts hand out postgres:// or postgresql:// URLs.
         for prefix in ("postgres://", "postgresql://"):
             if url.startswith(prefix):
-                return "postgresql+asyncpg://" + url[len(prefix):]
-        return url
+                url = "postgresql+asyncpg://" + url[len(prefix):]
+        parsed = make_url(url)
+        query = dict(parsed.query)
+        # asyncpg takes ssl=, not libpq's sslmode=, and has no channel_binding option.
+        if "sslmode" in query:
+            query["ssl"] = query.pop("sslmode")
+        query.pop("channel_binding", None)
+        return parsed.set(query=query).render_as_string(hide_password=False)
 
     @property
     def cors_origin_list(self) -> list[str]:
-        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        return _split(self.cors_origins)
+
+    @property
+    def mcp_allowed_host_list(self) -> list[str]:
+        return _split(self.mcp_allowed_hosts)
+
+    @property
+    def db_connect_args(self) -> dict:
+        # Neon's pooled host runs PgBouncer in transaction mode, which breaks prepared statements.
+        if "-pooler" in (make_url(self.database_url).host or ""):
+            return {"statement_cache_size": 0, "prepared_statement_cache_size": 0}
+        return {}
 
 
 @lru_cache

@@ -5,16 +5,28 @@ place_order, track_order, cancel_order) go in app/mcp/tools/ and must call the s
 service layer as the REST API in app/modules/.
 """
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
 from mcp.server.transport_security import TransportSecuritySettings
+from pydantic import AnyHttpUrl
 
-mcp = FastMCP(
+from app.core.config import settings
+from app.mcp.auth import DbTokenVerifier
+
+mcp = MCPServer(
     "Twiggy",
-    stateless_http=True,
-    # The SDK only allows localhost Host headers by default, which would reject the
-    # deployed hostname. Access is protected by bearer auth instead.
-    transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+    token_verifier=DbTokenVerifier(),
+    # Tokens come from our own API, not an OAuth server. With no resource_server_url the SDK
+    # publishes no OAuth metadata, so issuer_url is never shown to clients.
+    auth=AuthSettings(issuer_url=AnyHttpUrl("http://localhost"), resource_server_url=None),
 )
 
 # Create the ASGI app first: it builds mcp.session_manager, which main.py runs in its lifespan.
-mcp_app = mcp.streamable_http_app()
+mcp_app = mcp.streamable_http_app(
+    # Sessionless for 2025-era clients too, so any instance can answer any request.
+    stateless_http=True,
+    transport_security=TransportSecuritySettings(
+        allowed_hosts=settings.mcp_allowed_host_list,
+        allowed_origins=settings.cors_origin_list,
+    ),
+)

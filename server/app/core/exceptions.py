@@ -6,16 +6,35 @@ class AppError(Exception):
     """Business-rule failure that is safe to show to API clients and to the agent."""
 
     status_code = 400
-    code = "app_error"
+    code = "E_APP"
+    headers: dict[str, str] | None = None
 
-    def __init__(self, message: str):
+    def __init__(self, message: str, code: str | None = None, details: dict | None = None):
         super().__init__(message)
         self.message = message
+        self.code = code or self.code
+        self.details = details or {}
 
 
 class NotFoundError(AppError):
     status_code = 404
-    code = "not_found"
+    code = "E_NOT_FOUND"
+
+
+class AuthError(AppError):
+    status_code = 401
+    code = "E_UNAUTHORIZED"
+    headers = {"WWW-Authenticate": "Bearer"}
+
+
+class ConflictError(AppError):
+    status_code = 409
+    code = "E_CONFLICT"
+
+
+class RateLimitedError(AppError):
+    status_code = 429
+    code = "E_RATE_LIMITED"
 
 
 def register_exception_handlers(app: FastAPI) -> None:
@@ -23,5 +42,6 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def _app_error(_: Request, exc: AppError) -> JSONResponse:
         return JSONResponse(
             status_code=exc.status_code,
-            content={"error": {"code": exc.code, "message": exc.message}},
+            content={"error": {"code": exc.code, "message": exc.message, "details": exc.details}},
+            headers=exc.headers,
         )

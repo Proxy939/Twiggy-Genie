@@ -1,31 +1,17 @@
-"""Bearer-token gate in front of the /mcp endpoint."""
+"""Bearer-token check for /mcp, using the same token table as the REST API."""
 
-from starlette.responses import JSONResponse
-from starlette.types import ASGIApp, Receive, Scope, Send
+from mcp.server.auth.provider import AccessToken, TokenVerifier
 
-
-async def verify_token(token: str) -> bool:
-    # Rejects everything until the auth module issues tokens, so /mcp is closed by default.
-    return False
+from app.db.session import get_sessionmaker
+from app.modules.auth.service import verify_token
 
 
-class BearerAuthMiddleware:
-    def __init__(self, app: ASGIApp):
-        self.app = app
-
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http":
-            await self.app(scope, receive, send)
-            return
-        headers = dict(scope["headers"])
-        auth = headers.get(b"authorization", b"").decode()
-        scheme, _, token = auth.partition(" ")
-        if scheme.lower() != "bearer" or not token or not await verify_token(token):
-            response = JSONResponse(
-                {"error": "invalid_token"},
-                status_code=401,
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-            await response(scope, receive, send)
-            return
-        await self.app(scope, receive, send)
+class DbTokenVerifier(TokenVerifier):
+    async def verify_token(self, token: str) -> AccessToken | None:
+        async with get_sessionmaker()() as session:
+            principal = await verify_token(session, token)
+        if principal is None:
+            return None
+        # Tools read the caller from get_access_token().subject.
+        user_id = str(principal.user_id)
+        return AccessToken(token=token, client_id=user_id, subject=user_id, scopes=[])
