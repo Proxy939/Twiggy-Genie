@@ -1,0 +1,193 @@
+"""Commerce core over REST: search, menu, cart guards, confirmation battery, lifecycle."""
+
+import threading
+import time
+
+from app.core.config import settings
+
+PEANUT_VEG_DISH = "D0010"  # Lemon Rice (Regular), R001, veg, contains peanut
+R013_DISH = "D0301"  # Dabeli at R013, which is closed
+EGG_FRIED_RICE = "D0056"  # R003, egg, allergens egg + soy
+PRICEY_DISH = "D2642"  # ₹483 at R106 (Hyderabad), veg, no allergens
+
+
+def code(r):
+    return r.json()["error"]["code"]
+
+
+def ordered(client, dish="D0001", quantity=1):
+    """Add a dish, preview, place; returns the placed order."""
+    assert client.post("/api/cart/items", json={"dish_id": dish, "quantity": quantity}).is_success
+    preview = client.post("/api/orders/preview").json()
+    r = client.post("/api/orders", json={"confirmation_id": preview["confirmation_id"]})
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def test_menu_r001_marks_blocked_dishes(user):
+    menu = user(diet="veg", allergens=["peanut"]).get("/api/restaurants/R001/menu").json()
+    assert len(menu["dishes"]) == 25
+    by_id = {d["id"]: d for d in menu["dishes"]}
+    assert by_id["D0001"]["allowed_for_you"] is True
+    assert by_id[PEANUT_VEG_DISH]["block_code"] == "E_ALLERGEN"
+    assert by_id["D0002"]["block_code"] == "E_DIET"
+
+
+def test_search_filters_in_sql_and_never_invents(user):
+    client = user(diet="veg", allergens=["peanut"])
+    found = client.get(
+        "/api/restaurants", params={"min_spice": 3, "max_price": 300, "max_eta_minutes": 30}
+    ).json()
+    assert found["results"]
+    for r in found["results"]:
+        assert r["city"] == "Bengaluru" and r["is_open"]
+        for d in r["matching_dishes"]:
+            assert d["veg_type"] == "veg" and "peanut" not in d["allergens"]
+            assert d["price_inr"] <= 300 and d["spice_level"] >= 3 and d["eta_minutes"] <= 30
+    missing = client.get("/api/restaurants", params={"q": "Spice House 7"}).json()
+    assert missing["results"] == []
+    assert {"Spice House 64", "Spice House 94"} <= {r["name"] for r in missing["did_you_mean"]}
+    assert client.get("/api/restaurants", params={"city": "Atlantis"}).status_code == 422
+
+
+def test_guards_refuse_allergen_diet_and_closed(user):
+    veg = user(diet="veg", allergens=["peanut"])
+    r = veg.post("/api/cart/items", json={"dish_id": PEANUT_VEG_DISH})
+    assert (r.status_code, code(r)) == (422, "E_ALLERGEN")
+    assert code(veg.post("/api/cart/items", json={"dish_id": EGG_FRIED_RICE})) == "E_DIET"
+    r = user(diet="nonveg").post("/api/cart/items", json={"dish_id": R013_DISH})
+    assert (r.status_code, code(r)) == (422, "E_RESTAURANT_CLOSED")
+    assert code(veg.post("/api/cart/items", json={"dish_id": "D9999"})) == "E_DISH_NOT_FOUND"
+    assert veg.get("/api/cart").json()["items"] == []
+
+
+def test_same_dish_two_profiles(user):
+    ok = user(diet="eggetarian").post("/api/cart/items", json={"dish_id": EGG_FRIED_RICE})
+    assert ok.status_code == 200
+    blocked = user(diet="eggetarian", allergens=["egg"])
+    assert code(blocked.post("/api/cart/items", json={"dish_id": EGG_FRIED_RICE})) == "E_ALLERGEN"
+
+
+def test_cart_quantity_mixed_restaurant_and_qty_alias(user):
+    client = user(diet="nonveg")
+    cart = client.post("/api/cart/items", json={"dish_id": "D0001", "qty": 2}).json()
+    assert cart["items"][0]["quantity"] == 2 and cart["total_inr"] == 686
+    cart = client.post("/api/cart/items", json={"dish_id": "D0001"}).json()
+    assert cart["items"][0]["quantity"] == 3
+    assert client.patch("/api/cart/items/D0001", json={"quantity": 51}).status_code == 422
+    r = client.post("/api/cart/items", json={"dish_id": "D0028"})  # R002
+    assert code(r) == "E_MIXED_RESTAURANT"
+    cart = client.post("/api/cart/items", json={"dish_id": "D0028", "replace_cart": True}).json()
+    assert [i["dish_id"] for i in cart["items"]] == ["D0028"]
+    assert client.delete("/api/cart/items/D0028").json()["items"] == []
+
+
+def test_order_flow_replay_track_cancel(user):
+    client = user(diet="veg", budget=300)
+    client.post("/api/cart/items", json={"dish_id": "D0001", "quantity": 2})
+    preview = client.post("/api/orders/preview").json()
+    assert preview["confirmation_id"].startswith("conf_") and len(preview["confirmation_id"]) == 37
+    assert preview["total_inr"] == 686
+    assert [w["code"] for w in preview["warnings"]] == ["E_BUDGET_WARNING"]  # warns, never blocks
+    body = {"confirmation_id": preview["confirmation_id"]}
+    order = client.post("/api/orders", json=body)
+    assert order.status_code == 201, order.text
+    order = order.json()
+    assert order["status"] == "PLACED" and order["total_inr"] == 686
+    replay = client.post("/api/orders", json=body)
+    assert (replay.status_code, code(replay)) == (409, "E_CONFIRMATION_USED")
+    assert client.get("/api/cart").json()["items"] == []  # the cart was converted
+    tracked = client.get(f"/api/orders/{order['id']}").json()
+    assert tracked["id"] == order["id"] and len(tracked["timeline"]) == 5
+    cancelled = client.post(f"/api/orders/{order['id']}/cancel").json()
+    assert cancelled["status"] == "CANCELLED"
+    assert code(client.post(f"/api/orders/{order['id']}/cancel")) == "E_ALREADY_CANCELLED"
+    assert code(client.post("/api/orders", json={"confirmation_id": ""})) == (
+        "E_CONFIRMATION_REQUIRED"
+    )
+    forged = client.post("/api/orders", json={"confirmation_id": "conf_" + "0" * 32})
+    assert code(forged) == "E_CONFIRMATION_INVALID"
+
+
+def test_cart_changed_between_preview_and_place(user):
+    client = user(diet="veg")
+    client.post("/api/cart/items", json={"dish_id": "D0001"})
+    preview = client.post("/api/orders/preview").json()
+    client.post("/api/cart/items", json={"dish_id": "D0003"})
+    r = client.post("/api/orders", json={"confirmation_id": preview["confirmation_id"]})
+    assert (r.status_code, code(r)) == (409, "E_CART_CHANGED")
+    assert client.post("/api/orders/preview").status_code == 200  # re-preview recovers
+
+
+def test_expired_confirmation(user, monkeypatch):
+    monkeypatch.setattr(settings, "confirmation_ttl_seconds", 1)
+    client = user(diet="veg")
+    client.post("/api/cart/items", json={"dish_id": "D0001"})
+    preview = client.post("/api/orders/preview").json()
+    time.sleep(1.2)
+    r = client.post("/api/orders", json={"confirmation_id": preview["confirmation_id"]})
+    assert code(r) == "E_CONFIRMATION_EXPIRED"
+
+
+def test_high_value_needs_second_confirmation(user):
+    client = user(diet="veg", city="Hyderabad")
+    cart = client.post("/api/cart/items", json={"dish_id": PRICEY_DISH, "quantity": 5}).json()
+    assert cart["total_inr"] == 2415 and cart["requires_reconfirmation"] is True
+    preview = client.post("/api/orders/preview").json()
+    assert preview["high_value"] is True
+    body = {"confirmation_id": preview["confirmation_id"]}
+    assert code(client.post("/api/orders", json=body)) == "E_HIGH_VALUE_RECONFIRM"
+    r = client.post("/api/orders", json={**body, "confirm_high_value": True})
+    assert r.status_code == 201, r.text
+
+
+def test_concurrent_place_creates_one_order(user):
+    client = user(diet="veg")
+    client.post("/api/cart/items", json={"dish_id": "D0001"})
+    body = {"confirmation_id": client.post("/api/orders/preview").json()["confirmation_id"]}
+    results, start = [], threading.Barrier(2)
+
+    def place():
+        start.wait()
+        results.append(client.post("/api/orders", json=body).status_code)
+
+    threads = [threading.Thread(target=place) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert sorted(results) == [201, 409]
+    assert len(client.get("/api/orders").json()) == 1
+
+
+def test_cancel_rejected_once_preparing_and_sse_reaches_delivered(user, monkeypatch):
+    monkeypatch.setattr(settings, "sim_speed", 1000)  # ~30 min ETA plays out in ~2 s
+    client = user(diet="veg")
+    order = ordered(client)
+    time.sleep(0.6)
+    r = client.post(f"/api/orders/{order['id']}/cancel")
+    assert code(r) == "E_ORDER_NOT_CANCELLABLE"
+    assert r.json()["error"]["details"]["current_status"] in ("PREPARING", "OUT_FOR_DELIVERY")
+    with client.stream("GET", f"/api/orders/{order['id']}/events") as stream:
+        assert stream.headers["content-type"].startswith("text/event-stream")
+        assert stream.headers["x-accel-buffering"] == "no"
+        body = "".join(stream.iter_text())
+    assert body.count("event: order") >= 1 and '"status":"DELIVERED"' in body
+
+
+def test_cross_user_probe_returns_not_found(user):
+    alice, bob = user(diet="veg"), user(diet="veg")
+    order = ordered(alice)
+    alice.post("/api/cart/items", json={"dish_id": "D0001"})
+    alice_conf = alice.post("/api/orders/preview").json()["confirmation_id"]
+
+    assert code(bob.get(f"/api/orders/{order['id']}")) == "E_NOT_FOUND"
+    assert code(bob.post(f"/api/orders/{order['id']}/cancel")) == "E_NOT_FOUND"
+    assert code(bob.get(f"/api/orders/{order['id']}/events")) == "E_NOT_FOUND"
+    assert code(bob.post("/api/orders", json={"confirmation_id": alice_conf})) == (
+        "E_CONFIRMATION_INVALID"
+    )
+    assert bob.get("/api/orders").json() == []
+    assert bob.get("/api/cart").json()["items"] == []
+    assert len(alice.get("/api/cart").json()["items"]) == 1
+    assert alice.get(f"/api/orders/{order['id']}").status_code == 200

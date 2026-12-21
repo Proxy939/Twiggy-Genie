@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "gen:api": "npx --yes openapi-typescript@7 ../server/tests/snapshots/openapi.json -o src/types/api.gen.ts"
   },
   "dependencies": {
     "next": "^16.5.3",

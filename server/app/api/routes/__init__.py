@@ -1,9 +1,13 @@
 from fastapi import APIRouter
 
-from app.api.routes import auth, eval, health, me
+from app.api.routes import auth, cart, eval, health, me, menus, orders, restaurants
 
 api_router = APIRouter(prefix="/api")
 api_router.include_router(health.router)
 api_router.include_router(auth.router)
 api_router.include_router(me.router)
 api_router.include_router(eval.router)
+api_router.include_router(restaurants.router)
+api_router.include_router(menus.router)
+api_router.include_router(cart.router)
+api_router.include_router(orders.router)

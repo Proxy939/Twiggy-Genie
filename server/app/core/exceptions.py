@@ -1,4 +1,6 @@
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 
@@ -32,6 +34,13 @@ class ConflictError(AppError):
     code = "E_CONFLICT"
 
 
+class RuleError(AppError):
+    """A guardrail or validation rule refused the request (allergen, diet, closed, ...)."""
+
+    status_code = 422
+    code = "E_VALIDATION"
+
+
 class RateLimitedError(AppError):
     status_code = 429
     code = "E_RATE_LIMITED"
@@ -44,4 +53,18 @@ def register_exception_handlers(app: FastAPI) -> None:
             status_code=exc.status_code,
             content={"error": {"code": exc.code, "message": exc.message, "details": exc.details}},
             headers=exc.headers,
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+        errors = jsonable_encoder(exc.errors(), custom_encoder={Exception: str})
+        return JSONResponse(
+            status_code=422,
+            content={
+                "error": {
+                    "code": "E_VALIDATION",
+                    "message": "Invalid request.",
+                    "details": {"errors": errors},
+                }
+            },
         )

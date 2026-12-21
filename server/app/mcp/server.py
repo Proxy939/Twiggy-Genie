@@ -12,6 +12,7 @@ from pydantic import AnyHttpUrl
 
 from app.core.config import settings
 from app.mcp.auth import DbTokenVerifier
+from app.mcp.tools.commerce import register
 
 mcp = MCPServer(
     "Twiggy",
@@ -20,6 +21,7 @@ mcp = MCPServer(
     # publishes no OAuth metadata, so issuer_url is never shown to clients.
     auth=AuthSettings(issuer_url=AnyHttpUrl("http://localhost"), resource_server_url=None),
 )
+register(mcp)
 
 # Create the ASGI app first: it builds mcp.session_manager, which main.py runs in its lifespan.
 mcp_app = mcp.streamable_http_app(

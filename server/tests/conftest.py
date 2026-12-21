@@ -1,6 +1,9 @@
+import json
+import os
 import socket
 import threading
 import time
+from pathlib import Path
 
 import httpx
 import pytest
@@ -41,3 +44,36 @@ def eval_token(api):
         return r.json()["token"]
 
     return mint
+
+@pytest.fixture
+def user(api, eval_token):
+    """A fresh eval user as an httpx client that sends its bearer token."""
+
+    def make(**profile) -> httpx.Client:
+        client = httpx.Client(
+            base_url=str(api.base_url),
+            timeout=30,
+            headers={"Authorization": f"Bearer {eval_token(**profile)}"},
+        )
+        made.append(client)
+        return client
+
+    made: list[httpx.Client] = []
+    yield make
+    for client in made:
+        client.close()
+
+
+SNAPSHOTS = Path(__file__).parent / "snapshots"
+
+
+def assert_snapshot(name: str, data) -> None:
+    """Contract freeze. Regenerate with UPDATE_SNAPSHOTS=1 only for a deliberate, additive
+    change."""
+    path = SNAPSHOTS / f"{name}.json"
+    text = json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    if os.environ.get("UPDATE_SNAPSHOTS") == "1":
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    assert path.exists(), f"missing snapshot {path}; run once with UPDATE_SNAPSHOTS=1"
+    assert path.read_text(encoding="utf-8") == text, f"{name} contract changed"

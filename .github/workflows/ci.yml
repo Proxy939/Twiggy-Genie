@@ -51,5 +51,7 @@ jobs:
           cache: npm
           cache-dependency-path: client/package-lock.json
       - run: npm ci
+      # Types come from the frozen OpenAPI snapshot; fail if they are stale.
+      - run: npm run gen:api && git diff --exit-code src/types/api.gen.ts
       - run: npm run typecheck
       - run: npm run build

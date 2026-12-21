@@ -24,6 +24,13 @@ async def create_user(
     return user
 
 
+async def get_profile(session: AsyncSession, user_id: uuid.UUID) -> UserProfile:
+    profile = await session.get(UserProfile, user_id)
+    if profile is None:
+        raise NotFoundError("User not found.")
+    return profile
+
+
 async def get_me(session: AsyncSession, user_id: uuid.UUID) -> MeOut:
     user = await session.get(User, user_id)
     profile = await session.get(UserProfile, user_id)

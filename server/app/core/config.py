@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     high_value_threshold_inr: int = 2000
     sim_speed: float = 1
     enforce_open_hours: bool = False
+    time_of_day_ranking: bool = True  # bonus feature flag: rank dishes by IST meal slot
 
     # Tokens (web tokens expire after TOKEN_TTL_HOURS; MCP tokens never expire but are revocable)
     token_ttl_hours: int = 720
