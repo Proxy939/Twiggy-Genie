@@ -12,7 +12,27 @@ npm run typecheck
 npm run build && npm start     # production mode
 ```
 
-Requires Node 20+. The home page shows whether the server answers `GET /api/health`.
+Requires Node 20+.
+
+## Screens
+
+| Route | Content |
+|---|---|
+| `/` | Chat with Genie (`useChat`, AI SDK UI message stream from `/api/chat`), tool steps, live cart, order summary with Confirm (sends "yes"), live order status, voice input and the voice output selector (Off, Browser, Genie voice; saved in `localStorage`). |
+| `/login`, `/signup` | Email and password, plus the profile on signup. |
+| `/restaurants`, `/restaurants/[id]` | Search with filters and menus. |
+| `/orders/[id]` | Live order timeline from the SSE stream. |
+| `/profile` | Profile editing, MCP token create and revoke, setup snippets for Claude, Cursor and MCP Inspector. |
+
+## Smoke test
+
+```bash
+npm run build
+npx playwright test          # uses installed Edge; PW_CHANNEL=chrome for Chrome
+SMOKE_LIVE=1 npx playwright test   # real Genie, needs AI keys in server/.env
+```
+
+It starts the API (`../server/.venv`) and the client unless they already run, and needs Postgres up. Without `SMOKE_LIVE`, `/api/chat` is stubbed; the cart, order and tracking data are real.
 
 ## Environment
 

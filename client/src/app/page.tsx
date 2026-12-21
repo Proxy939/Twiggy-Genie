@@ -1,11 +1,9 @@
-import { ServerStatus } from "@/components/ui/server-status";
+"use client";
+import { Chat } from "@/components/chat/chat";
+import { useMe } from "@/hooks/use-me";
 
 export default function Home() {
-  return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col items-center justify-center gap-4 p-6 text-center">
-      <h1 className="text-3xl font-semibold">Twiggy Genie</h1>
-      <p className="text-neutral-600">Chat-based food ordering is coming soon.</p>
-      <ServerStatus />
-    </main>
-  );
+  const [me] = useMe(false);
+  // Chat reads localStorage, so it renders only in the browser, once we know who is signed in.
+  return me === undefined ? <p className="p-4 text-neutral-600">Loading…</p> : <Chat me={me} />;
 }

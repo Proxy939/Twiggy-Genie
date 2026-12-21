@@ -1,1 +1,26 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Public Sans", system-ui, sans-serif;
+  /* Curry-leaf green for actions, chilli for refusals and warnings. */
+  --color-leaf-700: #1d5c40;
+  --color-leaf-600: #23704e;
+  --color-leaf-50: #eef6f1;
+  --color-chilli-700: #a3321f;
+  --color-chilli-50: #fbefec;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-leaf-700);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

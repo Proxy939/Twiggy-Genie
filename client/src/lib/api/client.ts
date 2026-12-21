@@ -1,26 +1,110 @@
-import type { HealthResponse } from "@/types/api";
+import type {
+  Cart,
+  HealthResponse,
+  LoginIn,
+  McpToken,
+  Me,
+  MenuOut,
+  Order,
+  ProfileUpdate,
+  SearchOut,
+  Session,
+  SignupIn,
+  Transcript,
+  TtsIn,
+} from "@/types/api";
 
-// The only place the server URL is read. Everything else goes through apiFetch.
+// The only place the server URL and the bearer token are read. Everything else goes through here.
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
+
+const TOKEN_KEY = "twiggy.token";
+export const getToken = () => (typeof window === "undefined" ? null : localStorage.getItem(TOKEN_KEY));
+export const setToken = (token: string | null) =>
+  token ? localStorage.setItem(TOKEN_KEY, token) : localStorage.removeItem(TOKEN_KEY);
+export const authHeaders = (): Record<string, string> => {
+  const token = getToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
 
 export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public code?: string,
   ) {
     super(message);
   }
 }
 
-export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+/** Fetch with the bearer token; throws ApiError with the server's `{error: {code, message}}`. */
+export async function apiRaw(path: string, init?: RequestInit): Promise<Response> {
+  const json = typeof init?.body === "string";
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
-    headers: { "Content-Type": "application/json", ...init?.headers },
+    headers: { ...(json ? { "Content-Type": "application/json" } : {}), ...authHeaders(), ...init?.headers },
   });
   if (!res.ok) {
-    throw new ApiError(res.status, `${res.status} ${res.statusText}`);
+    const body = await res.json().catch(() => null);
+    const err = body?.error;
+    throw new ApiError(res.status, err?.message ?? `${res.status} ${res.statusText}`, err?.code);
   }
-  return (await res.json()) as T;
+  return res;
 }
 
+export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await apiRaw(path, init);
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+const post = (body?: unknown): RequestInit => ({ method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
+
 export const getHealth = () => apiFetch<HealthResponse>("/api/health");
+export const signup = (body: SignupIn) => apiFetch<Session>("/api/auth/signup", post(body));
+export const login = (body: LoginIn) => apiFetch<Session>("/api/auth/login", post(body));
+export const logout = () => apiFetch<void>("/api/auth/logout", post());
+export const getMe = () => apiFetch<Me>("/api/me");
+export const updateProfile = (body: ProfileUpdate) =>
+  apiFetch<Me>("/api/me/profile", { method: "PUT", body: JSON.stringify(body) });
+export const createMcpToken = () => apiFetch<McpToken>("/api/me/tokens", post());
+export const revokeToken = (id: string) => apiFetch<void>(`/api/me/tokens/${encodeURIComponent(id)}`, { method: "DELETE" });
+export const getCart = () => apiFetch<Cart>("/api/cart");
+export const getOrder = (id: string) => apiFetch<Order>(`/api/orders/${encodeURIComponent(id)}`);
+export const listOrders = () => apiFetch<Order[]>("/api/orders");
+export const searchRestaurants = (params: Record<string, string>) =>
+  apiFetch<SearchOut>(`/api/restaurants?${new URLSearchParams(params)}`);
+export const getMenu = (id: string) => apiFetch<MenuOut>(`/api/restaurants/${encodeURIComponent(id)}/menu`);
+
+export function transcribe(audio: Blob) {
+  const form = new FormData();
+  form.append("file", audio, "voice.webm");
+  return apiFetch<Transcript>("/api/voice/transcribe", { method: "POST", body: form });
+}
+export const tts = (body: TtsIn) => apiRaw("/api/tts", post(body)).then((r) => r.blob());
+
+/** Reads an SSE endpoint with the bearer header (EventSource can't send one). Returns a stop function. */
+export function subscribe(path: string, onEvent: (event: string, data: string) => void): () => void {
+  const ctrl = new AbortController();
+  (async () => {
+    const res = await apiRaw(path, { signal: ctrl.signal, headers: { Accept: "text/event-stream" } });
+    const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
+    let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) return;
+      buf += value.replace(/\r\n/g, "\n");
+      let end;
+      while ((end = buf.indexOf("\n\n")) >= 0) {
+        const block = buf.slice(0, end);
+        buf = buf.slice(end + 2);
+        let event = "message";
+        const data: string[] = [];
+        for (const line of block.split("\n")) {
+          if (line.startsWith("event:")) event = line.slice(6).trim();
+          else if (line.startsWith("data:")) data.push(line.slice(5).trimStart());
+        }
+        if (data.length) onEvent(event, data.join("\n"));
+      }
+    }
+  })().catch(() => {}); // shortcut: no reconnect after a dropped stream; the page shows the last status
+  return () => ctrl.abort();
+}

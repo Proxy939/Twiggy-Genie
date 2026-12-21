@@ -58,3 +58,8 @@ Thumbs.db
 /.agents/
 /.kiro/
 /skills-lock.json
+
+# Design-skill and Playwright output (screenshots, reports)
+.taste-skill/
+client/test-results/
+client/playwright-report/
