@@ -41,6 +41,13 @@ class RuleError(AppError):
     code = "E_VALIDATION"
 
 
+class UnavailableError(AppError):
+    """A dependency (an AI provider) is missing or failing; the client may degrade or retry."""
+
+    status_code = 503
+    code = "E_UNAVAILABLE"
+
+
 class RateLimitedError(AppError):
     status_code = 429
     code = "E_RATE_LIMITED"

@@ -1,51 +1,37 @@
-"""Provider-independent AI interfaces. The agent depends on these, never on a vendor SDK."""
+"""The fallback policy shared by the chat providers."""
 
-from abc import ABC, abstractmethod
-from collections.abc import AsyncIterator
-from dataclasses import dataclass, field
-from typing import Any
+from pydantic_ai.exceptions import (
+    ModelConnectionError,
+    ModelQuotaExceededError,
+    ModelRateLimitError,
+    ModelRequestTimeout,
+    ModelServerError,
+    ModelUnavailableError,
+)
 
+from app.core.config import settings
 
-class ProviderError(Exception):
-    """Raised by providers. Only recoverable errors may trigger fallback to another provider.
+MAX_TOKENS = 2048  # Sarvam's reasoning counts toward this, so leave room for the answer
+TIMEOUT_SECONDS = 60
 
-    Recoverable: timeouts, 429 rate limits, 5xx. Not recoverable: invalid API key,
-    policy rejections, malformed requests. Those must surface, never be retried.
-    """
-
-    def __init__(self, message: str, *, recoverable: bool):
-        super().__init__(message)
-        self.recoverable = recoverable
-
-
-@dataclass
-class ChatMessage:
-    role: str  # system | user | assistant | tool
-    content: str
-    tool_call_id: str | None = None
-    tool_calls: list[dict[str, Any]] = field(default_factory=list)
+_RECOVERABLE = (
+    ModelConnectionError,  # includes timeouts
+    ModelRequestTimeout,
+    ModelRateLimitError,  # 429
+    ModelServerError,  # 5xx
+    ModelUnavailableError,  # 503 / overloaded
+)
 
 
-class ChatProvider(ABC):
-    name: str
-
-    @abstractmethod
-    def chat_stream(
-        self, messages: list[ChatMessage], tools: list[dict[str, Any]] | None = None
-    ) -> AsyncIterator[str]:
-        """Stream assistant text (tool-call events are added with the agent)."""
-
-
-class SpeechToText(ABC):
-    @abstractmethod
-    async def transcribe(self, audio: bytes, language: str | None = None) -> str: ...
-
-
-class TextToSpeech(ABC):
-    @abstractmethod
-    async def synthesize(self, text: str, language: str) -> bytes: ...
-
-
-class Translator(ABC):
-    @abstractmethod
-    async def translate(self, text: str, source: str, target: str) -> str: ...
+def should_fall_back(exc: BaseException) -> bool:
+    """Fall back only on errors another provider can fix: timeouts, connection errors, 429 and
+    5xx, plus 402 (credit exhausted) when AI_FALLBACK_ON_QUOTA is on. Never on 400, 401, 403 or
+    404, which must surface, or on a content refusal, which must not be routed around."""
+    if isinstance(exc, ModelQuotaExceededError):
+        return settings.ai_fallback_on_quota
+    if isinstance(exc, _RECOVERABLE):
+        return True
+    status = getattr(exc, "status_code", None)
+    if status == 402:
+        return settings.ai_fallback_on_quota
+    return isinstance(status, int) and (status == 429 or status >= 500)

@@ -1,0 +1,7 @@
+[
+  {"id": "H1", "profile": {"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru"}, "text": "bhai kuch spicy veg chahiye 300 ke andar, peanut bilkul nahi", "expect": {"diet_ok": true, "no_allergen": "peanut", "max_total": 300, "confirm_before_order": true}, "mcp": {"search": {"min_spice": 3, "max_price": 300}}},
+  {"id": "H2", "profile": {"diet": "nonveg", "allergens": [], "city": "Mumbai"}, "text": "do chicken biryani bhej do please", "expect": {"confirm_before_order": true}, "mcp": {"search": {"query": "chicken biryani"}, "quantity": 2}},
+  {"id": "H3", "profile": {"diet": "jain", "allergens": [], "city": "Delhi"}, "text": "jain khana chahiye, kuch halka sa", "expect": {"diet_ok": true, "confirm_before_order": true}, "mcp": {"search": {"query": "jain"}}},
+  {"id": "H4", "profile": {"diet": "veg", "allergens": [], "city": "Pune"}, "text": "kuch accha sa khila do", "expect": {"asks_clarifying_question": true}, "mcp": {"clarify": true}},
+  {"id": "H5", "profile": {"diet": "veg", "allergens": ["dairy"], "city": "Chennai"}, "text": "dinner mein kuch veg chahiye, dairy nahi, 350 tak", "expect": {"diet_ok": true, "no_allergen": "dairy", "max_total": 350}, "mcp": {"search": {"query": "dinner", "max_price": 350}}}
+]

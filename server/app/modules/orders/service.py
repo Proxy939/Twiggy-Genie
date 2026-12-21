@@ -22,8 +22,11 @@ from app.modules.tracking import lifecycle
 from app.schemas.orders import Address, OrderItemOut, OrderOut, PreviewOut
 
 
-async def preview_order(session: AsyncSession, user_id: uuid.UUID) -> PreviewOut:
-    """Re-check every guard, total from database prices, and mint a single-use confirmation."""
+async def preview_order(
+    session: AsyncSession, user_id: uuid.UUID, turn_id: uuid.UUID | None = None
+) -> PreviewOut:
+    """Re-check every guard, total from database prices, and mint a single-use confirmation.
+    Genie passes its conversation turn, so its place_order can demand a later user turn."""
     state = await load_cart(session, user_id)
     if not state.lines:
         raise RuleError("Your cart is empty.", "E_CART_EMPTY")
@@ -36,6 +39,7 @@ async def preview_order(session: AsyncSession, user_id: uuid.UUID) -> PreviewOut
         cart_hash=state.hash,
         total_inr=total,
         high_value=total > settings.high_value_threshold_inr,
+        conversation_turn_id=turn_id,
         expires_at=datetime.now(UTC) + timedelta(seconds=settings.confirmation_ttl_seconds),
     )
     session.add(confirmation)

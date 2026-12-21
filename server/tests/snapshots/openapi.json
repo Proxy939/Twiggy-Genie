@@ -61,6 +61,47 @@
         "title": "Address",
         "type": "object"
       },
+      "Body_transcribe_api_voice_transcribe_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": "Recorded audio (webm, ogg, wav, mp3, ...), under 30 s.",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "enum": [
+                  "bn-IN",
+                  "en-IN",
+                  "gu-IN",
+                  "hi-IN",
+                  "kn-IN",
+                  "ml-IN",
+                  "mr-IN",
+                  "od-IN",
+                  "pa-IN",
+                  "ta-IN",
+                  "te-IN"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty: auto-detect.",
+            "title": "Language"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_transcribe_api_voice_transcribe_post",
+        "type": "object"
+      },
       "CartItemOut": {
         "properties": {
           "allergens": {
@@ -1261,6 +1302,64 @@
         "title": "TokenOut",
         "type": "object"
       },
+      "TranscriptOut": {
+        "properties": {
+          "language_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language Code"
+          },
+          "transcript": {
+            "title": "Transcript",
+            "type": "string"
+          }
+        },
+        "required": [
+          "transcript",
+          "language_code"
+        ],
+        "title": "TranscriptOut",
+        "type": "object"
+      },
+      "TtsIn": {
+        "properties": {
+          "language": {
+            "default": "en-IN",
+            "enum": [
+              "bn-IN",
+              "en-IN",
+              "gu-IN",
+              "hi-IN",
+              "kn-IN",
+              "ml-IN",
+              "mr-IN",
+              "od-IN",
+              "pa-IN",
+              "ta-IN",
+              "te-IN"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 2500,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "TtsIn",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -1611,6 +1710,26 @@
         "summary": "Update Quantity",
         "tags": [
           "cart"
+        ]
+      }
+    },
+    "/api/chat": {
+      "post": {
+        "description": "Genie. Body: the AI SDK UI chat request (`id` is the chat's UUID). The reply streams as the\nAI SDK UI message stream: text, tool parts, `data-cart`, `data-order` and `data-usage`.\nHistory is kept on the server, so only the newest client message is used.",
+        "operationId": "chat_api_chat_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Chat",
+        "tags": [
+          "chat"
         ]
       }
     },
@@ -2317,6 +2436,96 @@
         "summary": "Get Menu",
         "tags": [
           "catalog"
+        ]
+      }
+    },
+    "/api/tts": {
+      "post": {
+        "description": "Text to speech with Sarvam Bulbul (\"Genie voice\"). On a 503 the client falls back to the\nbrowser's own voice.",
+        "operationId": "tts_api_tts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TtsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "audio/wav": {}
+            },
+            "description": "WAV audio"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Tts",
+        "tags": [
+          "voice"
+        ]
+      }
+    },
+    "/api/voice/transcribe": {
+      "post": {
+        "description": "Speech to text with Sarvam Saaras. Feed the transcript to /api/chat as a user message.",
+        "operationId": "transcribe_api_voice_transcribe_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_transcribe_api_voice_transcribe_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Transcribe",
+        "tags": [
+          "voice"
         ]
       }
     }

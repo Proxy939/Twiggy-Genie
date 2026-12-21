@@ -1,18 +1,18 @@
-"""Gemini provider (optional fallback). Skeleton only."""
+"""Gemini (fallback chat model). Its key lives only in this module."""
 
-from collections.abc import AsyncIterator
-from typing import Any
+from pydantic_ai.models.google import GoogleModel
+from pydantic_ai.providers.google import GoogleProvider
+from pydantic_ai.settings import ModelSettings
 
-from app.ai.providers.base import ChatMessage, ChatProvider
+from app.ai.providers.base import MAX_TOKENS, TIMEOUT_SECONDS
+from app.core.config import settings
 
 
-class GeminiChatProvider(ChatProvider):
-    name = "gemini"
-
-    def __init__(self, api_key: str):
-        self._api_key = api_key
-
-    def chat_stream(
-        self, messages: list[ChatMessage], tools: list[dict[str, Any]] | None = None
-    ) -> AsyncIterator[str]:
-        raise NotImplementedError("Gemini chat is implemented with the agent")
+def chat_model() -> GoogleModel | None:
+    if not settings.gemini_api_key:
+        return None
+    return GoogleModel(
+        settings.gemini_model,
+        provider=GoogleProvider(api_key=settings.gemini_api_key),
+        settings=ModelSettings(temperature=0, max_tokens=MAX_TOKENS, timeout=TIMEOUT_SECONDS),
+    )

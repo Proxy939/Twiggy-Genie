@@ -1,21 +1,83 @@
-"""Sarvam AI provider (primary). Chat, speech-to-text, text-to-speech and translation.
+"""Sarvam AI (primary): chat through its OpenAI-compatible /v2 API, Saaras speech-to-text and
+Bulbul text-to-speech. All Sarvam calls and its key live in this module."""
 
-Skeleton only. All Sarvam HTTP calls live in this module so nothing else imports the vendor.
-"""
+import base64
 
-from collections.abc import AsyncIterator
-from typing import Any
+import httpx
+from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.profiles.openai import OpenAIModelProfile
+from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
+from pydantic_ai.settings import ModelSettings
 
-from app.ai.providers.base import ChatMessage, ChatProvider
+from app.ai.providers.base import MAX_TOKENS, TIMEOUT_SECONDS
+from app.core.config import settings
+from app.core.exceptions import UnavailableError
+
+API = "https://api.sarvam.ai"
 
 
-class SarvamChatProvider(ChatProvider):
-    name = "sarvam"
+def chat_model() -> OpenAIChatModel | None:
+    if not settings.sarvam_api_key:
+        return None
+    provider = OpenAICompatibleProvider(
+        "sarvam",
+        base_url=f"{API}/v2",
+        api_key=settings.sarvam_api_key,
+        # Sarvam takes max_tokens (not max_completion_tokens) and no strict tool schemas.
+        profile=OpenAIModelProfile(
+            openai_chat_supports_max_completion_tokens=False,
+            openai_supports_strict_tool_definition=False,
+        ),
+    )
+    return OpenAIChatModel(
+        settings.sarvam_model,
+        provider=provider,
+        settings=ModelSettings(temperature=0, max_tokens=MAX_TOKENS, timeout=TIMEOUT_SECONDS),
+    )
 
-    def __init__(self, api_key: str):
-        self._api_key = api_key
 
-    def chat_stream(
-        self, messages: list[ChatMessage], tools: list[dict[str, Any]] | None = None
-    ) -> AsyncIterator[str]:
-        raise NotImplementedError("Sarvam chat is implemented with the agent")
+def _headers() -> dict[str, str]:
+    if not settings.sarvam_api_key:
+        raise UnavailableError("Voice is not configured on this server.", "E_AI_NOT_CONFIGURED")
+    return {"api-subscription-key": settings.sarvam_api_key}
+
+
+def _raise_for(response: httpx.Response) -> None:
+    if response.is_success:
+        return
+    # Never echo the provider body: it can hold request details. The status is enough to act on.
+    raise UnavailableError(
+        "The voice service refused the request.",
+        "E_VOICE_PROVIDER",
+        {"provider_status": response.status_code},
+    )
+
+
+async def transcribe(audio: bytes, filename: str, content_type: str, language: str | None) -> dict:
+    """Saaras speech-to-text. Returns {transcript, language_code}."""
+    data = {"model": settings.sarvam_stt_model, "language_code": language or "unknown"}
+    try:
+        async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
+            response = await client.post(
+                f"{API}/speech-to-text",
+                headers=_headers(),
+                data=data,
+                files={"file": (filename, audio, content_type)},
+            )
+    except httpx.HTTPError:
+        raise UnavailableError("The voice service is unreachable.", "E_VOICE_PROVIDER") from None
+    _raise_for(response)
+    body = response.json()
+    return {"transcript": body.get("transcript", ""), "language_code": body.get("language_code")}
+
+
+async def synthesize(text: str, language: str) -> bytes:
+    """Bulbul text-to-speech. Returns WAV bytes."""
+    payload = {"text": text, "language_code": language, "model": settings.sarvam_tts_model}
+    try:
+        async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
+            response = await client.post(f"{API}/text-to-speech", headers=_headers(), json=payload)
+    except httpx.HTTPError:
+        raise UnavailableError("The voice service is unreachable.", "E_VOICE_PROVIDER") from None
+    _raise_for(response)
+    return base64.b64decode("".join(response.json().get("audios", [])))

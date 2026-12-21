@@ -103,11 +103,11 @@ def warnings(total: int, profile: UserProfile) -> list[Notice]:
     out = []
     budget = profile.default_budget_inr
     if budget is not None and total > budget:
-        out.append(Notice(code="E_BUDGET_WARNING", message=f"Above your budget of â‚¹{budget}."))
+        out.append(Notice(code="E_BUDGET_WARNING", message=f"Above your budget of ₹{budget}."))
     if total > settings.high_value_threshold_inr:
         limit = settings.high_value_threshold_inr
         out.append(
-            Notice(code="E_ABOVE_2000", message=f"Above â‚¹{limit}: ask the user again to confirm.")
+            Notice(code="E_ABOVE_2000", message=f"Above ₹{limit}: ask the user again to confirm.")
         )
     return out
 
