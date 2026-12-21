@@ -23,6 +23,8 @@ class OrderConfirmation(Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     expires_at: Mapped[datetime]
     used_at: Mapped[datetime | None]
+    # Set by the first place_order on a high-value preview; confirm_high_value counts only after.
+    reconfirm_requested_at: Mapped[datetime | None]
 
 
 class Order(Base):

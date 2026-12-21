@@ -52,7 +52,6 @@ async def update_profile(session: AsyncSession, user_id: uuid.UUID, data: Profil
     if "city" in changes and "lat" not in changes and "lng" not in changes:
         changes |= {"lat": None, "lng": None}  # old coordinates belong to the old city
     for field, value in changes.items():
-        if value is not None or field not in ("city", "diet", "allergens"):  # NOT NULL columns
-            setattr(profile, field, value)
+        setattr(profile, field, value)  # ProfileUpdate rejects null for the NOT NULL fields
     await session.commit()
     return await get_me(session, user_id)

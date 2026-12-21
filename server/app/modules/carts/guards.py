@@ -62,6 +62,15 @@ def check_open(restaurant, now: datetime | None = None) -> None:
         )
 
 
+def check_city(restaurant, profile) -> None:
+    if restaurant.city != profile.city:
+        raise RuleError(
+            f"{restaurant.name} is in {restaurant.city} and does not deliver to {profile.city}.",
+            "E_OUT_OF_CITY",
+            {"restaurant_id": restaurant.id, "restaurant_city": restaurant.city},
+        )
+
+
 def check_quantity(quantity: int) -> None:
     if not 1 <= quantity <= MAX_QUANTITY:
         raise RuleError(

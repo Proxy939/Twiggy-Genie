@@ -11,7 +11,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.exceptions import NotFoundError, RuleError
 from app.db.models import Cart, CartItem, Dish, Restaurant, UserProfile
-from app.modules.carts.guards import check_dish, check_open, check_quantity, is_open_now
+from app.modules.carts.guards import (
+    check_city,
+    check_dish,
+    check_open,
+    check_quantity,
+    is_open_now,
+)
 from app.modules.search.geo import eta_minutes, user_location
 from app.modules.users.service import get_profile
 from app.schemas.carts import CartItemOut, CartOut, CartRestaurant, Notice
@@ -82,6 +88,7 @@ async def load_cart(session: AsyncSession, user_id: uuid.UUID) -> CartState:
 async def check_lines(session: AsyncSession, state: CartState) -> None:
     """Re-run every guard. Each item is checked against the profile of whoever added it."""
     check_open(state.restaurant)
+    check_city(state.restaurant, state.profile)
     adders = {item.added_by_user_id for item, _ in state.lines}
     profiles = {
         p.user_id: p
@@ -96,11 +103,11 @@ def warnings(total: int, profile: UserProfile) -> list[Notice]:
     out = []
     budget = profile.default_budget_inr
     if budget is not None and total > budget:
-        out.append(Notice(code="E_BUDGET_WARNING", message=f"Above your budget of ₹{budget}."))
+        out.append(Notice(code="E_BUDGET_WARNING", message=f"Above your budget of â‚¹{budget}."))
     if total > settings.high_value_threshold_inr:
         limit = settings.high_value_threshold_inr
         out.append(
-            Notice(code="E_ABOVE_2000", message=f"Above ₹{limit}: ask the user again to confirm.")
+            Notice(code="E_ABOVE_2000", message=f"Above â‚¹{limit}: ask the user again to confirm.")
         )
     return out
 
@@ -161,8 +168,11 @@ async def add_to_cart(
     dish = await session.get(Dish, dish_id.strip().upper())
     if dish is None:
         raise NotFoundError(f"Dish {dish_id} not found.", "E_DISH_NOT_FOUND")
-    check_dish(dish, await get_profile(session, user_id))
-    check_open(await session.get(Restaurant, dish.restaurant_id))
+    profile = await get_profile(session, user_id)
+    check_dish(dish, profile)
+    restaurant = await session.get(Restaurant, dish.restaurant_id)
+    check_open(restaurant)
+    check_city(restaurant, profile)
 
     cart = await _active_cart(session, user_id, create=True)
     has_items = await session.scalar(select(exists().where(CartItem.cart_id == cart.id)))

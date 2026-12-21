@@ -65,13 +65,14 @@ async def place_order(
     confirm_high_value: bool = False,
 ) -> OrderOut:
     """One transaction: ownership, expiry, single-use consumption, cart unchanged, guards."""
+    confirmation_id = (confirmation_id or "").strip()
     if not confirmation_id:
         raise ConflictError(
             "place_order needs the confirmation_id from preview_order.", "E_CONFIRMATION_REQUIRED"
         )
     confirmation = await session.scalar(
         select(OrderConfirmation).where(
-            OrderConfirmation.id == confirmation_id.strip(), OrderConfirmation.user_id == user_id
+            OrderConfirmation.id == confirmation_id, OrderConfirmation.user_id == user_id
         )
     )
     if confirmation is None:  # forged, or another user's: same answer, no existence leak
@@ -84,7 +85,14 @@ async def place_order(
         raise ConflictError(
             "This confirmation expired. Call preview_order again.", "E_CONFIRMATION_EXPIRED"
         )
-    if confirmation.high_value and not confirm_high_value:
+    # The first high-value attempt is always refused and recorded, so the agent must ask again
+    # even when it sends confirm_high_value=true straight away. The confirmation stays usable.
+    if confirmation.high_value and (
+        not confirm_high_value or confirmation.reconfirm_requested_at is None
+    ):
+        if confirmation.reconfirm_requested_at is None:
+            confirmation.reconfirm_requested_at = datetime.now(UTC)
+            await session.commit()
         raise ConflictError(
             f"The total is above ₹{settings.high_value_threshold_inr}. Ask the user to confirm "
             "again, then retry with confirm_high_value=true.",

@@ -9,9 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.exceptions import NotFoundError, RuleError
 from app.db.models import Dish, Restaurant
-from app.modules.carts.guards import DIET_ALLOWS, IST, dish_block
+from app.modules.carts.guards import DIET_ALLOWS, IST, dish_block, is_open_now
 from app.modules.search.geo import (
-    CITY_CENTRES,
     eta_minutes,
     sql_distance_km,
     sql_eta_minutes,
@@ -52,6 +51,34 @@ _HOURS_OK = text(
 )
 
 
+# Query words that say nothing about the dish; dropped before matching.
+FILLER = frozenset(
+    "food foods meal meals lunch dinner breakfast snack snacks something some order me i want"
+    " a an the from for please get like would to eat any and or with".split()
+)
+# Diet words map to the diet filter instead of being matched as text.
+DIET_WORDS = {
+    "veg": Dish.veg_type == "veg",
+    "vegetarian": Dish.veg_type == "veg",
+    "jain": Dish.jain_friendly,
+    "nonveg": Dish.veg_type == "nonveg",
+    "non-veg": Dish.veg_type == "nonveg",
+}
+
+
+def query_words(query: str) -> tuple[list[str], list[str]]:
+    """(text words, diet words). Simple plurals lose their trailing s: biryanis -> biryani."""
+    words, diets = [], []
+    for raw in query.lower().split():
+        word = raw.strip(".,!?;:'\"()")
+        if word in DIET_WORDS:
+            diets.append(word)
+        elif word and word not in FILLER:
+            plural = len(word) > 3 and word.endswith("s") and not word.endswith("ss")
+            words.append(word[:-1] if plural else word)
+    return words, diets
+
+
 def meal_slot(now: datetime) -> tuple[str, tuple[str, ...]]:
     hour = now.astimezone(IST).hour
     return next((slot, words) for start, slot, words in reversed(MEAL_SLOTS) if hour >= start)
@@ -85,7 +112,7 @@ async def search_restaurants(
     profile = await get_profile(session, user_id)
     now = now or datetime.now(UTC)
     city = _city(city) if city else profile.city
-    here = user_location(profile) if city == profile.city else CITY_CENTRES[city]
+    here = user_location(profile)  # orders are always delivered to the user, whatever `city`
     limit = max(1, min(limit, MAX_LIMIT))
     query = (query or "").strip() or None
 
@@ -115,14 +142,17 @@ async def search_restaurants(
     if max_eta_minutes is not None:
         conds.append(eta <= max_eta_minutes)
     name_hit = false()
-    if query:
-        name_hit = Restaurant.name.icontains(query, autoescape=True)
-        conds.append(
+    words, diets = query_words(query or "")
+    conds.extend(DIET_WORDS[d] for d in diets)
+    if words:
+        name_hit = Restaurant.name.icontains(" ".join(words), autoescape=True)
+        conds.extend(  # every word must hit the restaurant name, its cuisine or the dish name
             or_(
-                name_hit,
-                Restaurant.cuisine.icontains(query, autoescape=True),
-                Dish.name.icontains(query, autoescape=True),
+                Restaurant.name.icontains(w, autoescape=True),
+                Restaurant.cuisine.icontains(w, autoescape=True),
+                Dish.name.icontains(w, autoescape=True),
             )
+            for w in words
         )
 
     slot, words = meal_slot(now) if settings.time_of_day_ranking else (None, ())
@@ -211,13 +241,19 @@ async def search_restaurants(
     if not out.results:
         out.message = "No matches. Try widening the filters."
         if query:  # never invent a restaurant: offer the closest real names instead
-            near = await session.execute(
-                select(Restaurant.id, Restaurant.name, Restaurant.city)
-                .where(func.similarity(Restaurant.name, query) > 0.2)
-                .order_by(func.similarity(Restaurant.name, query).desc(), Restaurant.id)
+            similarity = func.similarity(Restaurant.name, query)
+            near = await session.scalars(
+                select(Restaurant)
+                .where(similarity > 0.2)
+                .order_by(
+                    (Restaurant.city == profile.city).desc(), similarity.desc(), Restaurant.id
+                )
                 .limit(3)
             )
-            out.did_you_mean = [RestaurantRef(id=i, name=n, city=c) for i, n, c in near]
+            out.did_you_mean = [
+                RestaurantRef(id=r.id, name=r.name, city=r.city, is_open=is_open_now(r, now))
+                for r in near
+            ]
     return out
 
 

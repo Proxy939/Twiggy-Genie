@@ -1,6 +1,6 @@
 from sqlalchemy import CheckConstraint, Enum, ForeignKey, Index, SmallInteger, String, Text, text
 from sqlalchemy.dialects.postgresql import ARRAY
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, synonym
 
 from app.db.base import Base
 
@@ -58,5 +58,6 @@ class Dish(Base):
     spice_level: Mapped[int] = mapped_column(SmallInteger)
     allergens: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'"))
     price_inr: Mapped[int] = mapped_column(index=True)  # dataset `price`, whole rupees
+    price = synonym("price_inr")  # the dataset's name, used in API output
     prep_minutes: Mapped[int] = mapped_column(SmallInteger)
     rating: Mapped[float]

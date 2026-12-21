@@ -7,7 +7,7 @@ from app.core.config import settings
 
 PEANUT_VEG_DISH = "D0010"  # Lemon Rice (Regular), R001, veg, contains peanut
 R013_DISH = "D0301"  # Dabeli at R013, which is closed
-EGG_FRIED_RICE = "D0056"  # R003, egg, allergens egg + soy
+EGG_FRIED_RICE = "D0056"  # R003 (Delhi), egg, allergens egg + soy
 PRICEY_DISH = "D2642"  # ₹483 at R106 (Hyderabad), veg, no allergens
 
 
@@ -43,10 +43,11 @@ def test_search_filters_in_sql_and_never_invents(user):
         assert r["city"] == "Bengaluru" and r["is_open"]
         for d in r["matching_dishes"]:
             assert d["veg_type"] == "veg" and "peanut" not in d["allergens"]
-            assert d["price_inr"] <= 300 and d["spice_level"] >= 3 and d["eta_minutes"] <= 30
+            assert d["price"] <= 300 and d["spice_level"] >= 3 and d["eta_minutes"] <= 30
     missing = client.get("/api/restaurants", params={"q": "Spice House 7"}).json()
     assert missing["results"] == []
-    assert {"Spice House 64", "Spice House 94"} <= {r["name"] for r in missing["did_you_mean"]}
+    # Real names only, own city (Bengaluru) first: R079 Spice Kitchen 79 is the closest there.
+    assert [r["id"] for r in missing["did_you_mean"]] == ["R079", "R049", "R013"]
     assert client.get("/api/restaurants", params={"city": "Atlantis"}).status_code == 422
 
 
@@ -62,9 +63,10 @@ def test_guards_refuse_allergen_diet_and_closed(user):
 
 
 def test_same_dish_two_profiles(user):
-    ok = user(diet="eggetarian").post("/api/cart/items", json={"dish_id": EGG_FRIED_RICE})
+    eggetarian = user(diet="eggetarian", city="Delhi")
+    ok = eggetarian.post("/api/cart/items", json={"dish_id": EGG_FRIED_RICE})
     assert ok.status_code == 200
-    blocked = user(diet="eggetarian", allergens=["egg"])
+    blocked = user(diet="eggetarian", allergens=["egg"], city="Delhi")
     assert code(blocked.post("/api/cart/items", json={"dish_id": EGG_FRIED_RICE})) == "E_ALLERGEN"
 
 
@@ -75,11 +77,11 @@ def test_cart_quantity_mixed_restaurant_and_qty_alias(user):
     cart = client.post("/api/cart/items", json={"dish_id": "D0001"}).json()
     assert cart["items"][0]["quantity"] == 3
     assert client.patch("/api/cart/items/D0001", json={"quantity": 51}).status_code == 422
-    r = client.post("/api/cart/items", json={"dish_id": "D0028"})  # R002
+    r = client.post("/api/cart/items", json={"dish_id": "D0151"})  # R007, also Bengaluru
     assert code(r) == "E_MIXED_RESTAURANT"
-    cart = client.post("/api/cart/items", json={"dish_id": "D0028", "replace_cart": True}).json()
-    assert [i["dish_id"] for i in cart["items"]] == ["D0028"]
-    assert client.delete("/api/cart/items/D0028").json()["items"] == []
+    cart = client.post("/api/cart/items", json={"dish_id": "D0151", "replace_cart": True}).json()
+    assert [i["dish_id"] for i in cart["items"]] == ["D0151"]
+    assert client.delete("/api/cart/items/D0151").json()["items"] == []
 
 
 def test_order_flow_replay_track_cancel(user):
@@ -191,3 +193,82 @@ def test_cross_user_probe_returns_not_found(user):
     assert bob.get("/api/cart").json()["items"] == []
     assert len(alice.get("/api/cart").json()["items"]) == 1
     assert alice.get(f"/api/orders/{order['id']}").status_code == 200
+
+
+# --- Days 1-2 test findings (docs/reports/days-1-2-test-findings.md) ---
+
+HYDERABAD_DISH = "D1576"  # R064 Spice House 64, Hyderabad
+
+
+def test_f1_out_of_city_refused_on_add_preview_and_place(user):
+    r = user(diet="nonveg", city="Bengaluru").post(
+        "/api/cart/items", json={"dish_id": HYDERABAD_DISH}
+    )
+    assert (r.status_code, code(r)) == (422, "E_OUT_OF_CITY")
+    mover = user(diet="nonveg", city="Hyderabad")
+    assert mover.post("/api/cart/items", json={"dish_id": HYDERABAD_DISH}).is_success
+    conf = mover.post("/api/orders/preview").json()["confirmation_id"]
+    assert mover.put("/api/me/profile", json={"city": "Bengaluru"}).is_success
+    assert code(mover.post("/api/orders/preview")) == "E_OUT_OF_CITY"
+    assert code(mover.post("/api/orders", json={"confirmation_id": conf})) == "E_OUT_OF_CITY"
+
+
+def test_f1_did_you_mean_prefers_own_city_and_eta_is_from_user(user):
+    client = user(diet="nonveg", city="Bengaluru")
+    near = client.get("/api/restaurants", params={"q": "Spice House 7"}).json()["did_you_mean"]
+    assert near and near[0]["city"] == "Bengaluru"
+    delhi = client.get("/api/restaurants", params={"city": "Delhi", "limit": 2}).json()
+    assert delhi["results"] and all(r["min_eta_minutes"] > 1000 for r in delhi["results"])
+
+
+def test_f2_high_value_first_place_always_refused(user):
+    client = user(diet="veg", city="Hyderabad")
+    client.post("/api/cart/items", json={"dish_id": PRICEY_DISH, "quantity": 5})
+    body = {"confirmation_id": client.post("/api/orders/preview").json()["confirmation_id"]}
+    first = client.post("/api/orders", json={**body, "confirm_high_value": True})
+    assert (first.status_code, code(first)) == (409, "E_HIGH_VALUE_RECONFIRM")
+    again = client.post("/api/orders", json={**body, "confirm_high_value": True})
+    assert again.status_code == 201, again.text
+
+
+def test_f3_search_understands_phrases(user):
+    def names(client, q):
+        found = client.get("/api/restaurants", params={"q": q}).json()["results"]
+        return [d for r in found for d in r["matching_dishes"]], found
+
+    pune = user(diet="nonveg", city="Pune")
+    _, found = names(pune, "chinese food")
+    assert found and all(r["cuisine"] == "Chinese" for r in found)
+    dishes, _ = names(pune, "veg noodles")
+    assert dishes and all(d["veg_type"] == "veg" and "Noodles" in d["name"] for d in dishes)
+    dishes, _ = names(user(diet="nonveg", city="Mumbai"), "biryanis")
+    assert dishes and any("Biryani" in d["name"] for d in dishes)
+    dishes, _ = names(user(diet="jain", city="Mumbai"), "jain lunch")
+    assert dishes and all(d["jain_friendly"] for d in dishes)
+    dishes, _ = names(user(diet="veg", allergens=["dairy"], city="Bengaluru"), "dinner")
+    assert dishes and all("dairy" not in d["allergens"] for d in dishes)
+
+
+def test_f6_profile_null_for_required_field_is_422(user):
+    client = user(diet="jain")
+    for field in ("diet", "city", "allergens"):
+        r = client.put("/api/me/profile", json={field: None})
+        assert (r.status_code, code(r)) == (422, "E_VALIDATION"), field
+    assert client.get("/api/me").json()["profile"]["diet"] == "jain"
+
+
+def test_f7_whitespace_confirmation_is_required_error(user):
+    r = user(diet="veg").post("/api/orders", json={"confirmation_id": "   "})
+    assert code(r) == "E_CONFIRMATION_REQUIRED"
+
+
+def test_f8_did_you_mean_marks_closed(user):
+    client = user(diet="nonveg", city="Bengaluru")
+    near = client.get("/api/restaurants", params={"q": "Spice Junction 13"}).json()["did_you_mean"]
+    r013 = {"id": "R013", "name": "Spice Junction 13", "city": "Bengaluru", "is_open": False}
+    assert r013 in near
+
+
+def test_f9_dish_field_is_price(user):
+    dish = user(diet="veg").get("/api/restaurants/R001/menu").json()["dishes"][0]
+    assert dish["id"] == "D0001" and dish["price"] == 343 and "price_inr" not in dish

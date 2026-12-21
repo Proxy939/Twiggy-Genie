@@ -458,8 +458,11 @@ export interface components {
             name: string;
             /** Prep Minutes */
             prep_minutes: number;
-            /** Price Inr */
-            price_inr: number;
+            /**
+             * Price
+             * @description Price in whole rupees (dataset field name).
+             */
+            price: number;
             /** Rating */
             rating: number;
             /** Spice Level */
@@ -550,8 +553,11 @@ export interface components {
             name: string;
             /** Prep Minutes */
             prep_minutes: number;
-            /** Price Inr */
-            price_inr: number;
+            /**
+             * Price
+             * @description Price in whole rupees (dataset field name).
+             */
+            price: number;
             /** Rating */
             rating: number;
             /**
@@ -734,6 +740,11 @@ export interface components {
             city: string;
             /** Id */
             id: string;
+            /**
+             * Is Open
+             * @description False: closed, cannot be ordered from now.
+             */
+            is_open: boolean;
             /** Name */
             name: string;
         };

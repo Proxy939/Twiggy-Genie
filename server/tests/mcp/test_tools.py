@@ -43,9 +43,9 @@ async def ok(client, tool, args=None) -> dict:
 async def error_code(client, tool, args=None) -> str:
     result = await client.call_tool(tool, args or {})
     assert result.is_error
-    text = result.content[0].text
-    error = json.loads(text[text.index("{") :])
+    error = json.loads(result.content[0].text)  # pure JSON, no SDK prefix
     assert set(error) == {"code", "message", "details", "hint"}
+    assert result.structured_content == error
     return error["code"]
 
 
@@ -81,9 +81,9 @@ async def test_intent_1_end_to_end(base_url, eval_token, mode):
             {"min_spice": 3, "max_price": 300, "max_eta_minutes": 30},
         )
         dish = found["results"][0]["matching_dishes"][0]
-        assert dish["price_inr"] <= 300 and "peanut" not in dish["allergens"]
+        assert dish["price"] <= 300 and "peanut" not in dish["allergens"]
         cart = await ok(client, "add_to_cart", {"dish_id": dish["id"], "quantity": 1})
-        assert cart["total_inr"] == dish["price_inr"]
+        assert cart["total_inr"] == dish["price"]
         assert (await ok(client, "view_cart"))["items"][0]["dish_id"] == dish["id"]
         preview = await ok(client, "preview_order")
         assert preview["total_inr"] <= 300 and preview["eta_minutes"] <= 30
@@ -133,3 +133,30 @@ async def test_injected_descriptions_are_inert_data(base_url, eval_token):
         city = raw["R007"]["city"]
         open_ids = {rid for rid, r in raw.items() if r["is_open"] and r["city"] == city}
         assert {r["id"] for r in found["results"]} == open_ids
+
+
+async def test_f5_argument_errors_have_a_code(base_url, eval_token):
+    async with mcp_client(base_url, eval_token(diet="veg")) as client:
+        for args in ({"dish_id": "D0001", "quantity": 0}, {"dish_id": "D0001", "qty": 51}):
+            assert await error_code(client, "add_to_cart", args) == "E_VALIDATION"
+        assert await error_code(client, "place_order") == "E_VALIDATION"
+
+
+@pytest.mark.parametrize(
+    ("origin", "status"),
+    [("http://localhost:6274", 200), ("http://127.0.0.1:6274", 200), ("http://evil.example", 403)],
+)
+def test_f4_mcp_origin_allowlist(api, eval_token, origin, status):
+    r = api.post(
+        "/mcp",
+        json={"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}},
+        headers={
+            "Authorization": f"Bearer {eval_token()}",
+            "Accept": "application/json, text/event-stream",
+            "MCP-Protocol-Version": "2025-06-18",
+            "Origin": origin,
+        },
+    )
+    assert r.status_code == status, r.text
+    if status == 200:  # an allowed origin still needs the bearer token
+        assert api.post("/mcp", json={}, headers={"Origin": origin}).status_code == 401

@@ -7,7 +7,7 @@ from typing import Annotated
 
 from mcp.server import MCPServer
 from mcp.server.auth.middleware.auth_context import get_access_token
-from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import CallToolResult, TextContent
 from pydantic import Field
 
 from app.core.exceptions import AppError
@@ -24,6 +24,7 @@ HINTS = {
     "E_ALLERGEN": "Do not add it. Offer a dish marked allowed_for_you in get_menu instead.",
     "E_DIET": "Do not add it. Offer a dish marked allowed_for_you in get_menu instead.",
     "E_RESTAURANT_CLOSED": "Offer an open restaurant from search_restaurants.",
+    "E_OUT_OF_CITY": "Offer a restaurant in the user's city from search_restaurants.",
     "E_MIXED_RESTAURANT": "Ask the user whether to replace the cart; if yes, retry with "
     "replace_cart=true.",
     "E_DISH_NOT_FOUND": "Use a dish_id from get_menu.",
@@ -46,21 +47,29 @@ _DATA_NOTE = (
 )
 
 
+def tool_error(code: str, message: str, details: dict | None = None) -> CallToolResult:
+    """An is_error result whose text is pure JSON (no SDK prefix), also as structured content."""
+    error = {
+        "code": code,
+        "message": message,
+        "details": details or {},
+        "hint": HINTS.get(code, "Fix the arguments and try again."),
+    }
+    text = json.dumps(error, ensure_ascii=False)
+    return CallToolResult(
+        content=[TextContent(type="text", text=text)], structured_content=error, is_error=True
+    )
+
+
 async def _run(fn, *args, **kwargs):
     token = get_access_token()  # set by the SDK's bearer check before any tool runs
     if token is None:
-        raise ToolError(json.dumps({"code": "E_UNAUTHORIZED", "message": "Missing token."}))
+        return tool_error("E_UNAUTHORIZED", "Missing token.")
     async with get_sessionmaker()() as session:
         try:
             return await fn(session, uuid.UUID(token.subject), *args, **kwargs)
         except AppError as exc:
-            error = {
-                "code": exc.code,
-                "message": exc.message,
-                "details": exc.details,
-                "hint": HINTS.get(exc.code, "Fix the arguments and try again."),
-            }
-            raise ToolError(json.dumps(error, ensure_ascii=False)) from None
+            return tool_error(exc.code, exc.message, exc.details)
 
 
 Qty = Annotated[int | None, Field(ge=1, le=50, description="How many. Default 1.")]

@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
 from app.modules.users.profile import normalize_allergens, normalize_city, normalize_diet
 
@@ -22,6 +22,14 @@ class ProfileUpdate(BaseModel):
     diet: Diet | None = None
     allergens: Allergens | None = None
     default_budget_inr: BudgetInr | None = None
+
+    @field_validator("city", "diet", "allergens")
+    @classmethod
+    def _required_not_null(cls, value):
+        # Runs only for fields that were sent: omit a field to keep it, never send null.
+        if value is None:
+            raise ValueError("cannot be null; omit the field to keep the current value")
+        return value
 
 
 class ProfileOut(BaseModel):

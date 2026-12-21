@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     # Network
     cors_origins: str = "http://localhost:3000"
     mcp_allowed_hosts: str = "localhost,localhost:*,127.0.0.1,127.0.0.1:*"
+    mcp_allowed_origins: str = ""  # empty: CORS_ORIGINS plus the MCP Inspector UI
 
     # AI
     ai_provider: Literal["sarvam", "gemini"] = "sarvam"
@@ -64,6 +65,14 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return _split(self.cors_origins)
+
+    @property
+    def mcp_allowed_origin_list(self) -> list[str]:
+        return _split(self.mcp_allowed_origins) or [
+            *self.cors_origin_list,
+            "http://localhost:6274",
+            "http://127.0.0.1:6274",
+        ]
 
     @property
     def mcp_allowed_host_list(self) -> list[str]:

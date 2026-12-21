@@ -28,7 +28,7 @@ class DishOut(BaseModel):
     jain_friendly: bool
     spice_level: int
     allergens: list[str]
-    price_inr: int
+    price: int = Field(description="Price in whole rupees (dataset field name).")
     prep_minutes: int
     rating: float
     eta_minutes: int = Field(description="Prep time plus travel time to your location.")
@@ -46,6 +46,7 @@ class RestaurantRef(BaseModel):
     id: str
     name: str
     city: str
+    is_open: bool = Field(description="False: closed, cannot be ordered from now.")
 
 
 class SearchOut(BaseModel):

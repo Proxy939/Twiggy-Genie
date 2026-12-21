@@ -1,19 +1,51 @@
+import asyncio
 import json
 import os
 import socket
+import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
 
+import asyncpg
 import httpx
 import pytest
 import uvicorn
+from sqlalchemy.engine import make_url
 
+from app.core.config import settings
 from app.main import app
+
+SERVER = Path(__file__).resolve().parents[1]
+TEST_DB = "twiggy_test"
+# Tests get their own database on the same server; set before anything opens the engine.
+_dev_url = make_url(settings.database_url)
+settings.database_url = _dev_url.set(database=TEST_DB).render_as_string(hide_password=False)
+settings.migrations_database_url = ""
+
+
+async def _create_test_db() -> None:
+    admin = _dev_url.set(drivername="postgresql", database="postgres")
+    conn = await asyncpg.connect(admin.render_as_string(hide_password=False))
+    try:
+        if not await conn.fetchval("SELECT 1 FROM pg_database WHERE datname = $1", TEST_DB):
+            await conn.execute(f'CREATE DATABASE "{TEST_DB}"')
+    finally:
+        await conn.close()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def test_database():
+    """Create twiggy_test if missing, migrate it and load the dataset (both idempotent)."""
+    asyncio.run(_create_test_db())
+    env = {**os.environ, "DATABASE_URL": settings.database_url, "MIGRATIONS_DATABASE_URL": ""}
+    for cmd in (["-m", "alembic", "upgrade", "head"], ["scripts/import_dataset.py"]):
+        subprocess.run([sys.executable, *cmd], cwd=SERVER, env=env, check=True)
 
 
 @pytest.fixture(scope="session")
-def base_url():
+def base_url(test_database):
     """The real app on a local port. One process-wide server, because the MCP session manager
     can only be started once per process."""
     with socket.socket() as s:

@@ -224,8 +224,9 @@
             "title": "Prep Minutes",
             "type": "integer"
           },
-          "price_inr": {
-            "title": "Price Inr",
+          "price": {
+            "description": "Price in whole rupees (dataset field name).",
+            "title": "Price",
             "type": "integer"
           },
           "rating": {
@@ -248,7 +249,7 @@
           "jain_friendly",
           "spice_level",
           "allergens",
-          "price_inr",
+          "price",
           "prep_minutes",
           "rating",
           "eta_minutes"
@@ -440,8 +441,9 @@
             "title": "Prep Minutes",
             "type": "integer"
           },
-          "price_inr": {
-            "title": "Price Inr",
+          "price": {
+            "description": "Price in whole rupees (dataset field name).",
+            "title": "Price",
             "type": "integer"
           },
           "rating": {
@@ -476,7 +478,7 @@
           "jain_friendly",
           "spice_level",
           "allergens",
-          "price_inr",
+          "price",
           "prep_minutes",
           "rating",
           "eta_minutes",
@@ -983,6 +985,11 @@
             "title": "Id",
             "type": "string"
           },
+          "is_open": {
+            "description": "False: closed, cannot be ordered from now.",
+            "title": "Is Open",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -991,7 +998,8 @@
         "required": [
           "id",
           "name",
-          "city"
+          "city",
+          "is_open"
         ],
         "title": "RestaurantRef",
         "type": "object"

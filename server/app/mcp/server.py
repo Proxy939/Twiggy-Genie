@@ -7,14 +7,31 @@ service layer as the REST API in app/modules/.
 
 from mcp.server import MCPServer
 from mcp.server.auth.settings import AuthSettings
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
-from pydantic import AnyHttpUrl
+from pydantic import AnyHttpUrl, ValidationError
 
 from app.core.config import settings
 from app.mcp.auth import DbTokenVerifier
-from app.mcp.tools.commerce import register
+from app.mcp.tools.commerce import register, tool_error
 
-mcp = MCPServer(
+
+class TwiggyMCP(MCPServer):
+    async def call_tool(self, name, arguments, context=None):
+        """Argument (input schema) errors become the same JSON error shape, code E_VALIDATION."""
+        try:
+            return await super().call_tool(name, arguments, context)
+        except ToolError as exc:
+            if not isinstance(exc.__cause__, ValidationError):
+                raise
+            errors = [
+                {"field": ".".join(map(str, e["loc"])), "message": e["msg"]}
+                for e in exc.__cause__.errors()
+            ]
+            return tool_error("E_VALIDATION", "Invalid arguments.", {"errors": errors})
+
+
+mcp = TwiggyMCP(
     "Twiggy",
     token_verifier=DbTokenVerifier(),
     # Tokens come from our own API, not an OAuth server. With no resource_server_url the SDK
@@ -29,6 +46,6 @@ mcp_app = mcp.streamable_http_app(
     stateless_http=True,
     transport_security=TransportSecuritySettings(
         allowed_hosts=settings.mcp_allowed_host_list,
-        allowed_origins=settings.cors_origin_list,
+        allowed_origins=settings.mcp_allowed_origin_list,
     ),
 )

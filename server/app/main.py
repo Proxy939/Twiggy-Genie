@@ -22,7 +22,8 @@ app = FastAPI(title="Twiggy Genie", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origin_list,
+    # Browser MCP clients (Inspector UI) need CORS on /mcp too; auth is bearer-only, no cookies.
+    allow_origins=list(dict.fromkeys(settings.cors_origin_list + settings.mcp_allowed_origin_list)),
     allow_methods=["*"],
     allow_headers=["*"],
     expose_headers=["mcp-session-id"],
