@@ -2,7 +2,7 @@
 import { useChat } from "@ai-sdk/react";
 import { useEffect, useRef, useState } from "react";
 import { stopSpeaking } from "@/lib/ai/voice";
-import { clearPrefill, getChat, useGenie } from "@/stores/genie";
+import { clearPrefill, getChat, resumeChat, useGenie } from "@/stores/genie";
 import type { Me } from "@/types/api";
 import { Composer } from "./composer";
 import { GenieIntro } from "./genie-intro";
@@ -22,6 +22,10 @@ export function GenieChat({ me, variant }: { me: Me | null; variant: keyof typeo
   const end = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
   const l = LAYOUT[variant];
+
+  useEffect(() => {
+    if (me) resumeChat(); // once per sign-in; a no-op after the first call
+  }, [me]);
 
   useEffect(() => {
     if (!prefill) return;

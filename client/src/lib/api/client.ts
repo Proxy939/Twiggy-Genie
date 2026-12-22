@@ -1,5 +1,6 @@
 import type {
   Cart,
+  ChatSummary,
   HealthResponse,
   LoginIn,
   McpToken,
@@ -13,6 +14,9 @@ import type {
   SignupIn,
   Transcript,
   TtsIn,
+  GroupCart,
+  Joined,
+  ShareLink,
 } from "@/types/api";
 
 // The only place the server URL and the bearer token are read. Everything else goes through here.
@@ -76,6 +80,19 @@ export const updateCartQty = (dish_id: string, quantity: number) =>
 export const removeCartItem = (dish_id: string) =>
   apiFetch<Cart>(`/api/cart/items/${encodeURIComponent(dish_id)}`, { method: "DELETE" });
 export const clearCart = () => apiFetch<Cart>("/api/cart", { method: "DELETE" });
+// Group orders: the owner shares their cart; members add through /api/group/<cart_id>.
+export const shareCart = () => apiFetch<ShareLink>("/api/cart/share", post());
+export const stopSharing = () => apiFetch<void>("/api/cart/share", { method: "DELETE" });
+export const getMyGroup = () => apiFetch<GroupCart>("/api/cart/group");
+export const joinGroup = (token: string) => apiFetch<Joined>("/api/group/join", post({ token }));
+const groupPath = (id: string) => `/api/group/${encodeURIComponent(id)}`;
+export const getGroup = (id: string) => apiFetch<GroupCart>(groupPath(id));
+export const addGroupItem = (id: string, dish_id: string, quantity = 1) =>
+  apiFetch<GroupCart>(`${groupPath(id)}/items`, post({ dish_id, quantity }));
+export const updateGroupItem = (id: string, dish_id: string, quantity: number) =>
+  apiFetch<GroupCart>(`${groupPath(id)}/items/${encodeURIComponent(dish_id)}`, { method: "PATCH", body: JSON.stringify({ quantity }) });
+export const removeGroupItem = (id: string, dish_id: string) =>
+  apiFetch<GroupCart>(`${groupPath(id)}/items/${encodeURIComponent(dish_id)}`, { method: "DELETE" });
 export const previewOrder = () => apiFetch<Preview>("/api/orders/preview", post());
 export const placeOrder = (confirmation_id: string, confirm_high_value = false) =>
   apiFetch<Order>("/api/orders", post({ confirmation_id, confirm_high_value }));
@@ -85,6 +102,10 @@ export const cancelOrder = (id: string) => apiFetch<Order>(`/api/orders/${encode
 export const searchRestaurants = (params: Record<string, string>) =>
   apiFetch<SearchOut>(`/api/restaurants?${new URLSearchParams(params)}`);
 export const getMenu = (id: string) => apiFetch<MenuOut>(`/api/restaurants/${encodeURIComponent(id)}/menu`);
+
+export const listChats = (limit = 20) => apiFetch<ChatSummary[]>(`/api/chats?limit=${limit}`);
+/** AI SDK UI messages; the caller types them (stores/genie owns the message type). */
+export const getChatMessages = <T>(id: string) => apiFetch<T[]>(`/api/chats/${encodeURIComponent(id)}/messages`);
 
 export function transcribe(audio: Blob) {
   const form = new FormData();

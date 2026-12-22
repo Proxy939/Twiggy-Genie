@@ -9,6 +9,7 @@ import { GenerateReveal } from "@/components/ui/generate-reveal";
 import { btn, card, field } from "@/components/ui/styles";
 import { ProfileFields, toPayload, type ProfileDraft } from "@/components/ui/profile-fields";
 import { setToken, signup } from "@/lib/api/client";
+import { safeNext } from "@/lib/utils/next-path";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -32,7 +33,7 @@ export default function SignupPage() {
     setError("");
     try {
       setToken((await signup({ email, password, ...toPayload(profile) })).token);
-      router.replace("/home");
+      router.replace(safeNext());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't create the account. Try again.");
       setBusy(false);

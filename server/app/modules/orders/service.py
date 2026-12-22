@@ -156,6 +156,7 @@ async def place_order(
         for item, dish in state.lines
     )
     state.cart.status = "converted"
+    state.cart.share_token_hash = None  # the share link dies with the order
     await session.commit()
     return await _order_out(session, order)
 

@@ -4,13 +4,17 @@ import { useState } from "react";
 import { CartPanel } from "@/components/cart/cart-panel";
 import { GenieChat } from "@/components/chat/genie-chat";
 import { ProfileChips, PromptButtons } from "@/components/chat/genie-intro";
+import { PastChats } from "@/components/chat/past-chats";
 import { AppHeader } from "@/components/layout/app-header";
 import { card } from "@/components/ui/styles";
 import { VoiceToggle } from "@/components/voice/voice-toggle";
 import { useMe } from "@/hooks/use-me";
 import { loadVoiceMode, saveVoiceMode, stopSpeaking, type VoiceMode } from "@/lib/ai/voice";
-import { getChat, newChat } from "@/stores/genie";
+import { getChat, newChat, useGenie } from "@/stores/genie";
 import type { Me } from "@/types/api";
+
+const pageBtn =
+  "rounded-full border-2 border-ink-900 bg-white px-3.5 py-1.5 text-meta font-bold text-ink-900 shadow-btn transition-all hover:-translate-y-0.5 hover:bg-surface-50 aria-expanded:bg-ink-900 aria-expanded:text-white";
 
 export default function GeniePage() {
   const [me] = useMe(false);
@@ -23,6 +27,7 @@ export default function GeniePage() {
 }
 
 function GenieScreen({ me }: { me: Me | null }) {
+  useGenie(); // re-render when the shared chat is swapped (new, past or resumed chat)
   const { messages } = useChat({ chat: getChat() });
   const [voice, setVoice] = useState<VoiceMode>(loadVoiceMode);
   // xl: details, conversation, cart. lg: conversation and cart. Below lg the cart is in the header drawer.
@@ -45,12 +50,9 @@ function GenieScreen({ me }: { me: Me | null }) {
                 }}
               />
             )}
+            {me && <PastChats className={pageBtn} />}
             {messages.length > 0 && (
-              <button
-                type="button"
-                onClick={newChat}
-                className="rounded-full border-2 border-ink-900 bg-white px-3.5 py-1.5 text-meta font-bold text-ink-900 shadow-btn transition-all hover:-translate-y-0.5 hover:bg-surface-50"
-              >
+              <button type="button" onClick={newChat} className={pageBtn}>
                 New chat
               </button>
             )}

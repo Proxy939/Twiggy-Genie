@@ -1,8 +1,8 @@
 import type { Page, Route } from "@playwright/test";
 
 // Shared by the Playwright specs: REST calls to the real API and a stub for the AI SDK chat stream.
-export const API = "http://localhost:8000";
-export const ORIGIN = "http://localhost:3000";
+export const API = `http://localhost:${process.env.PW_API_PORT ?? "8000"}`;
+export const ORIGIN = `http://localhost:${process.env.PW_WEB_PORT ?? "3000"}`;
 
 export async function rest(path: string, token: string | null, body?: unknown, method = body === undefined ? "GET" : "POST") {
   const res = await fetch(`${API}${path}`, {

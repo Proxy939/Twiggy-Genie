@@ -1,7 +1,7 @@
 import uuid
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic_ai import UsageLimits
 from pydantic_ai.messages import ModelResponse
@@ -20,10 +20,44 @@ from app.db.session import get_session
 from app.modules.auth.service import Principal
 from app.modules.carts.service import view_cart
 from app.modules.users.service import get_profile
+from app.schemas.chats import ChatOut
 
 router = APIRouter(tags=["chat"])
 
 SDK_VERSION = 7  # the web client uses AI SDK 7 (`ai` / `@ai-sdk/react`)
+REPLAY_TURNS = 100  # newest turns returned when reopening a chat
+
+
+@router.get("/chats")
+async def list_chats(
+    limit: int = Query(20, ge=1, le=50),
+    principal: Principal = Depends(require_user),
+    session: AsyncSession = Depends(get_session),
+) -> list[ChatOut]:
+    """The caller's chats that have messages, most recently active first."""
+    return await store.list_chats(session, principal.user_id, limit)
+
+
+@router.get("/chats/{chat_id}/messages")
+async def chat_messages(
+    chat_id: str,
+    principal: Principal = Depends(require_user),
+    session: AsyncSession = Depends(get_session),
+) -> list[dict]:
+    """The chat's last REPLAY_TURNS turns as AI SDK UI messages (text and tool parts).
+    Another user's chat id is 404."""
+    session_id = await store.owned_session(session, principal.user_id, chat_id)
+    messages = await store.history(session, session_id, REPLAY_TURNS)
+    out: list[dict] = []
+    for m in VercelAIAdapter.dump_messages(messages, sdk_version=SDK_VERSION):
+        message = m.model_dump(mode="json", by_alias=True, exclude_none=True)
+        if message["role"] == "system":  # our per-turn instructions, never shown
+            continue
+        if out and message["role"] == out[-1]["role"] == "assistant":
+            out[-1]["parts"] += message["parts"]  # one bubble per turn, as the live stream shows
+        else:
+            out.append(message)
+    return out
 
 
 def _usage(turn: Turn, messages) -> dict:
@@ -74,7 +108,10 @@ async def chat(
         raise
 
     async def on_complete(result):
-        new = result.new_messages()
+        # The user's message is part of the run's history, so new_messages() leaves it out.
+        # shortcut: assumes the run continues all of `past` (no regenerate/edit, which the web
+        # client never sends); use the adapter's conversation_store if that changes.
+        new = result.all_messages()[len(past) :]
         await store.save(session_id, turn.turn_id, new)
         yield DataChunk(type="data-usage", data=_usage(turn, new))
 

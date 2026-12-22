@@ -7,7 +7,7 @@ import { useDismiss } from "@/hooks/use-dismiss";
 import { logout, setToken } from "@/lib/api/client";
 import { clearRecent } from "@/lib/utils/recent";
 import { setCart } from "@/stores/cart";
-import { newChat } from "@/stores/genie";
+import { resetChat } from "@/stores/genie";
 import type { Me } from "@/types/api";
 
 const item = "flex min-h-10 w-full items-center rounded-thumb px-3 text-left text-body font-medium text-ink-900 hover:bg-surface-100";
@@ -23,7 +23,7 @@ export function AccountMenu({ me }: { me: Me }) {
     await logout().catch(() => {}); // token is dropped locally either way
     setToken(null);
     setCart(null);
-    newChat(); // the Chat lives for the tab; the next account must not see this conversation
+    resetChat(); // the Chat lives for the tab; the next account must not see this conversation
     clearRecent();
     router.replace("/login");
   }

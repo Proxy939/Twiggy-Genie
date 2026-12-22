@@ -16,6 +16,12 @@ def test_mcp_route_exists():
     assert "/mcp" in [getattr(r, "path", None) for r in mcp_app.routes]
 
 
+def test_mcp_instructions_mention_cold_start():
+    from app.mcp.server import mcp
+
+    assert "Render" in mcp.instructions and "retry" in mcp.instructions
+
+
 def test_mcp_endpoint_requires_bearer_token(api):
     r = api.post("/mcp", json={})
     assert r.status_code == 401

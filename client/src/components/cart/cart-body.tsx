@@ -21,11 +21,14 @@ export function CartBody({
   editable = false,
   showCheckout = false,
   summary = true,
+  addedBy,
 }: {
   cart: Cart | null;
   editable?: boolean;
   showCheckout?: boolean;
   summary?: boolean;
+  /** dish_id → "you" or a friend's name, for a shared cart. */
+  addedBy?: Record<string, string>;
 }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [err, setErr] = useState("");
@@ -109,6 +112,7 @@ export function CartBody({
               <p className="text-meta text-ink-500">
                 {DIET[i.veg_type] ?? i.veg_type} · {i.spice_level > 0 ? `Spice ${i.spice_level}/5` : "Not spicy"}
               </p>
+              {addedBy?.[i.dish_id] && <p className="text-meta text-ink-600">Added by {addedBy[i.dish_id]}</p>}
               {editable && (
                 <QuantityStepper
                   value={i.quantity}

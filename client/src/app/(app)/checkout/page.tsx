@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CartBody } from "@/components/cart/cart-body";
+import { ShareCart } from "@/components/cart/share-cart";
 import { HighValueDialog } from "@/components/checkout/high-value-dialog";
 import { OrderSummary } from "@/components/checkout/order-summary";
 import { PaymentSection } from "@/components/checkout/payment-section";
@@ -16,6 +17,7 @@ import { useMe } from "@/hooks/use-me";
 import { ApiError, placeOrder, previewOrder } from "@/lib/api/client";
 import { etaText, rupees } from "@/lib/utils/format";
 import { loadCart, useCart } from "@/stores/cart";
+import { addedByMap, useGroup } from "@/stores/group";
 import { toast } from "@/stores/toast";
 import type { Preview } from "@/types/api";
 
@@ -33,6 +35,7 @@ const asApi = (e: unknown) => (e instanceof ApiError ? e : new ApiError(0, "Coul
 export default function CheckoutPage() {
   const [me] = useMe();
   const cart = useCart();
+  const group = useGroup();
   const router = useRouter();
   const [preview, setPreview] = useState<Preview | null>(null);
   const [loading, setLoading] = useState(false);
@@ -116,7 +119,8 @@ export default function CheckoutPage() {
           <div className="mt-6 grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
             <div className="flex flex-col gap-6 lg:col-span-7">
               <Section title="Your items">
-                <CartBody cart={cart} editable summary={false} />
+                <ShareCart />
+                <CartBody cart={cart} editable summary={false} addedBy={addedByMap(group)} />
               </Section>
               <div className="grid gap-6 xl:grid-cols-2">
               <Section

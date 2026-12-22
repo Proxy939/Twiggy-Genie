@@ -8,6 +8,7 @@ import { InlineAlert } from "@/components/ui/alert";
 import { GenerateReveal } from "@/components/ui/generate-reveal";
 import { btn, card, field } from "@/components/ui/styles";
 import { login, setToken } from "@/lib/api/client";
+import { safeNext } from "@/lib/utils/next-path";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -22,7 +23,7 @@ export default function LoginPage() {
     setError("");
     try {
       setToken((await login({ email, password })).token);
-      router.replace("/home");
+      router.replace(safeNext());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign-in failed. Try again.");
       setBusy(false);

@@ -18,6 +18,7 @@ from app.db.models import ConversationMessage, ConversationSession
 from app.db.session import get_sessionmaker
 
 HISTORY_TURNS = 4  # whole turns, so a tool call is never separated from its result
+TITLE_CHARS = 60
 
 
 async def open_session(session: AsyncSession, user_id: uuid.UUID, chat_id: str) -> uuid.UUID:
@@ -53,14 +54,62 @@ async def lock(session_id: uuid.UUID) -> AsyncSession:
     return holder
 
 
-async def history(session: AsyncSession, session_id: uuid.UUID) -> list[ModelMessage]:
-    """All messages of the last HISTORY_TURNS turns, oldest first."""
+async def owned_session(session: AsyncSession, user_id: uuid.UUID, chat_id: str) -> uuid.UUID:
+    """The caller's existing chat with this id; a bad, unknown or other user's id is 'not found'."""
+    try:
+        session_id = uuid.UUID(str(chat_id))
+    except ValueError:
+        session_id = None
+    owner = session_id and await session.scalar(
+        select(ConversationSession.user_id).where(ConversationSession.id == session_id)
+    )
+    if owner != user_id:
+        raise NotFoundError("Chat not found.", "E_CHAT_NOT_FOUND")
+    return session_id
+
+
+def _title(payload: dict | None) -> str:
+    for part in (payload or {}).get("parts", []):
+        if part.get("part_kind") == "user-prompt" and isinstance(part.get("content"), str):
+            text = " ".join(part["content"].split())
+            return text if len(text) <= TITLE_CHARS else text[: TITLE_CHARS - 1].rstrip() + "…"
+    return "New chat"
+
+
+async def list_chats(session: AsyncSession, user_id: uuid.UUID, limit: int) -> list[dict]:
+    """The user's chats that have messages, most recently active first."""
+    m = ConversationMessage
+    last_at = (
+        select(func.max(m.created_at)).where(m.session_id == ConversationSession.id)
+    ).scalar_subquery()
+    first = (
+        select(m.payload)
+        .where(m.session_id == ConversationSession.id, m.role == "user")
+        .order_by(m.id)
+        .limit(1)
+    ).scalar_subquery()
+    rows = await session.execute(
+        select(ConversationSession.id, ConversationSession.created_at, last_at, first)
+        .where(ConversationSession.user_id == user_id, last_at.is_not(None))
+        .order_by(last_at.desc())
+        .limit(limit)
+    )
+    return [
+        {"id": id_, "created_at": created, "last_message_at": last, "title": _title(payload)}
+        for id_, created, last, payload in rows
+    ]
+
+
+async def history(
+    session: AsyncSession, session_id: uuid.UUID, max_turns: int = HISTORY_TURNS
+) -> list[ModelMessage]:
+    """All messages of the last `max_turns` turns, oldest first."""
     turns = (
         select(ConversationMessage.turn_id)
         .where(ConversationMessage.session_id == session_id)
         .group_by(ConversationMessage.turn_id)
         .order_by(func.max(ConversationMessage.id).desc())
-        .limit(HISTORY_TURNS)
+        .limit(max_turns)
     )
     rows = await session.scalars(
         select(ConversationMessage.payload)

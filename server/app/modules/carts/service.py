@@ -71,6 +71,11 @@ async def load_cart(session: AsyncSession, user_id: uuid.UUID) -> CartState:
     """The active cart with its dishes, locked for the rest of the transaction."""
     profile = await get_profile(session, user_id)
     cart = await _active_cart(session, user_id, create=False)
+    return await cart_state(session, cart, profile)
+
+
+async def cart_state(session: AsyncSession, cart: Cart | None, profile: UserProfile) -> CartState:
+    """A cart's dishes and restaurant; `profile` is the owner's (city, budget, ETA)."""
     lines, restaurant = [], None
     if cart is not None:
         rows = await session.execute(

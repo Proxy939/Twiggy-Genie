@@ -246,6 +246,37 @@
         "title": "CartRestaurant",
         "type": "object"
       },
+      "ChatOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_message_at": {
+            "format": "date-time",
+            "title": "Last Message At",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "last_message_at",
+          "title"
+        ],
+        "title": "ChatOut",
+        "type": "object"
+      },
       "DishOut": {
         "properties": {
           "allergens": {
@@ -349,6 +380,218 @@
         "title": "EvalTokenIn",
         "type": "object"
       },
+      "GroupCartOut": {
+        "properties": {
+          "cart_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cart Id"
+          },
+          "eta_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eta Minutes"
+          },
+          "is_owner": {
+            "title": "Is Owner",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/GroupItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "link_active": {
+            "title": "Link Active",
+            "type": "boolean"
+          },
+          "members": {
+            "description": "The owner first, then members by join time.",
+            "items": {
+              "$ref": "#/components/schemas/GroupMember"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "owner_name": {
+            "title": "Owner Name",
+            "type": "string"
+          },
+          "requires_reconfirmation": {
+            "description": "True above the high-value limit: ask the user again before placing.",
+            "title": "Requires Reconfirmation",
+            "type": "boolean"
+          },
+          "restaurant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CartRestaurant"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total_inr": {
+            "description": "Sum of line totals. There are no fees or taxes.",
+            "title": "Total Inr",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "restaurant",
+          "items",
+          "total_inr",
+          "eta_minutes",
+          "warnings",
+          "requires_reconfirmation",
+          "cart_id",
+          "status",
+          "is_owner",
+          "owner_name",
+          "link_active",
+          "members"
+        ],
+        "title": "GroupCartOut",
+        "type": "object"
+      },
+      "GroupItemIn": {
+        "properties": {
+          "dish_id": {
+            "title": "Dish Id",
+            "type": "string"
+          },
+          "quantity": {
+            "default": 1,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dish_id"
+        ],
+        "title": "GroupItemIn",
+        "type": "object"
+      },
+      "GroupItemOut": {
+        "properties": {
+          "added_by_name": {
+            "title": "Added By Name",
+            "type": "string"
+          },
+          "added_by_user_id": {
+            "format": "uuid",
+            "title": "Added By User Id",
+            "type": "string"
+          },
+          "allergens": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Allergens",
+            "type": "array"
+          },
+          "dish_id": {
+            "title": "Dish Id",
+            "type": "string"
+          },
+          "line_total_inr": {
+            "title": "Line Total Inr",
+            "type": "integer"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "spice_level": {
+            "title": "Spice Level",
+            "type": "integer"
+          },
+          "unit_price_inr": {
+            "title": "Unit Price Inr",
+            "type": "integer"
+          },
+          "veg_type": {
+            "title": "Veg Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dish_id",
+          "name",
+          "quantity",
+          "unit_price_inr",
+          "line_total_inr",
+          "veg_type",
+          "spice_level",
+          "allergens",
+          "added_by_user_id",
+          "added_by_name",
+          "mine"
+        ],
+        "title": "GroupItemOut",
+        "type": "object"
+      },
+      "GroupMember": {
+        "properties": {
+          "is_owner": {
+            "title": "Is Owner",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "is_owner"
+        ],
+        "title": "GroupMember",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -360,6 +603,40 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "JoinIn": {
+        "properties": {
+          "token": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "JoinIn",
+        "type": "object"
+      },
+      "JoinOut": {
+        "properties": {
+          "cart_id": {
+            "format": "uuid",
+            "title": "Cart Id",
+            "type": "string"
+          },
+          "is_owner": {
+            "title": "Is Owner",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cart_id",
+          "is_owner"
+        ],
+        "title": "JoinOut",
         "type": "object"
       },
       "LoginIn": {
@@ -1333,6 +1610,25 @@
         "title": "SessionOut",
         "type": "object"
       },
+      "ShareOut": {
+        "properties": {
+          "cart_id": {
+            "format": "uuid",
+            "title": "Cart Id",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "cart_id"
+        ],
+        "title": "ShareOut",
+        "type": "object"
+      },
       "SignupIn": {
         "properties": {
           "address_text": {
@@ -1720,6 +2016,32 @@
         ]
       }
     },
+    "/api/cart/group": {
+      "get": {
+        "operationId": "my_group_api_cart_group_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupCartOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My Group",
+        "tags": [
+          "group"
+        ]
+      }
+    },
     "/api/cart/items": {
       "post": {
         "operationId": "add_to_cart_api_cart_items_post",
@@ -1868,6 +2190,49 @@
         ]
       }
     },
+    "/api/cart/share": {
+      "delete": {
+        "operationId": "revoke_share_api_cart_share_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke Share",
+        "tags": [
+          "group"
+        ]
+      },
+      "post": {
+        "operationId": "share_cart_api_cart_share_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Share Cart",
+        "tags": [
+          "group"
+        ]
+      }
+    },
     "/api/chat": {
       "post": {
         "description": "Genie. Body: the AI SDK UI chat request (`id` is the chat's UUID). The reply streams as the\nAI SDK UI message stream: text, tool parts, `data-cart`, `data-order` and `data-usage`.\nHistory is kept on the server, so only the newest client message is used.",
@@ -1883,6 +2248,114 @@
           }
         ],
         "summary": "Chat",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/chats": {
+      "get": {
+        "description": "The caller's chats that have messages, most recently active first.",
+        "operationId": "list_chats_api_chats_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChatOut"
+                  },
+                  "title": "Response List Chats Api Chats Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Chats",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/chats/{chat_id}/messages": {
+      "get": {
+        "description": "The chat's last REPLAY_TURNS turns as AI SDK UI messages (text and tool parts).\nAnother user's chat id is 404.",
+        "operationId": "chat_messages_api_chats__chat_id__messages_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "chat_id",
+            "required": true,
+            "schema": {
+              "title": "Chat Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Chat Messages Api Chats  Chat Id  Messages Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Chat Messages",
         "tags": [
           "chat"
         ]
@@ -1927,6 +2400,280 @@
         "summary": "Eval Token",
         "tags": [
           "eval"
+        ]
+      }
+    },
+    "/api/group/join": {
+      "post": {
+        "operationId": "join_cart_api_group_join_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Join Cart",
+        "tags": [
+          "group"
+        ]
+      }
+    },
+    "/api/group/{cart_id}": {
+      "get": {
+        "operationId": "view_group_api_group__cart_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cart_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cart Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupCartOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "View Group",
+        "tags": [
+          "group"
+        ]
+      }
+    },
+    "/api/group/{cart_id}/items": {
+      "post": {
+        "operationId": "add_group_item_api_group__cart_id__items_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cart_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cart Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupItemIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupCartOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add Group Item",
+        "tags": [
+          "group"
+        ]
+      }
+    },
+    "/api/group/{cart_id}/items/{dish_id}": {
+      "delete": {
+        "operationId": "remove_group_item_api_group__cart_id__items__dish_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cart_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cart Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "dish_id",
+            "required": true,
+            "schema": {
+              "title": "Dish Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupCartOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Remove Group Item",
+        "tags": [
+          "group"
+        ]
+      },
+      "patch": {
+        "operationId": "update_group_item_api_group__cart_id__items__dish_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cart_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cart Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "dish_id",
+            "required": true,
+            "schema": {
+              "title": "Dish Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuantityIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupCartOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Group Item",
+        "tags": [
+          "group"
         ]
       }
     },

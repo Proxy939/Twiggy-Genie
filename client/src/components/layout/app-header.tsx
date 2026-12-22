@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { CartDrawer } from "@/components/cart/cart-drawer";
 import { GeniePanel } from "@/components/chat/genie-panel";
 import { SparkIcon } from "@/components/ui/icons";
+import { useGroupSync } from "@/hooks/use-group-sync";
 import { loadCart } from "@/stores/cart";
 import { openGenie } from "@/stores/genie";
 import type { Me } from "@/types/api";
@@ -27,6 +28,7 @@ export function AppHeader({ me }: { me: Me | null | undefined }) {
   useEffect(() => {
     if (me) loadCart();
   }, [me]);
+  useGroupSync(me);
 
   return (
     <header className="sticky top-0 z-30 border-b-3 border-ink-900 bg-brand-500 py-2.5">

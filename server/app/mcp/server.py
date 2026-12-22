@@ -33,6 +33,11 @@ class TwiggyMCP(MCPServer):
 
 mcp = TwiggyMCP(
     "Twiggy",
+    instructions=(
+        "This server is hosted on Render's free plan, which sleeps after about 15 minutes idle. "
+        "The first request after that can take up to about a minute while the server wakes up. "
+        "Wait or retry that request instead of treating the delay as a failure."
+    ),
     token_verifier=DbTokenVerifier(),
     # Tokens come from our own API, not an OAuth server. With no resource_server_url the SDK
     # publishes no OAuth metadata, so issuer_url is never shown to clients.

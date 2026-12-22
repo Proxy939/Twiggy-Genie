@@ -4,7 +4,7 @@ import "@/styles/font.css"; // Instrument Sans, SIL OFL (see styles/OFL.txt)
 import "@/styles/globals.css";
 import "@/lib/transitions/ui-generation.css";
 import "@/lib/transitions/text-image-generation.css";
-import { Analytics } from "@vercel/analytics/next";
+import { Analytics } from "@/components/layout/analytics";
 import { Toaster } from "@/components/ui/toaster";
 
 export const metadata: Metadata = {

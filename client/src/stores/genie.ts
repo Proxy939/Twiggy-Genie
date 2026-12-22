@@ -3,7 +3,7 @@ import { DefaultChatTransport, type UIMessage } from "ai";
 import { useSyncExternalStore } from "react";
 import { loadReasoning } from "@/lib/ai/reasoning";
 import { loadVoiceMode, speak } from "@/lib/ai/voice";
-import { API_URL, authHeaders } from "@/lib/api/client";
+import { API_URL, authHeaders, getChatMessages, listChats } from "@/lib/api/client";
 import type { Cart, Order } from "@/types/api";
 import { loadCart, setCart } from "./cart";
 
@@ -20,10 +20,10 @@ export const textOf = (m: Msg) =>
 // One Chat for the whole tab, so the panel and /genie show the same conversation. The server keeps history by id.
 let chat: Chat<Msg> | null = null;
 
-function build(id: string) {
-  localStorage.setItem(CHAT_KEY, id);
+function build(id: string, messages?: Msg[]) {
   return new Chat<Msg>({
     id,
+    messages,
     transport: new DefaultChatTransport<Msg>({
       api: `${API_URL}/api/chat`,
       headers: () => authHeaders(),
@@ -57,10 +57,42 @@ const subscribe = (l: () => void) => {
 };
 const SERVER = { open: false, prefill: "" };
 
-export function newChat() {
+// Only explicit switches save the id; the lazy chat getChat() builds is found again as the latest chat.
+function swap(next: Chat<Msg> | null) {
   chat?.stop();
-  chat = build(crypto.randomUUID());
+  chat = next;
+  if (next) localStorage.setItem(CHAT_KEY, next.id);
   set({});
+}
+
+export const newChat = () => swap(build(crypto.randomUUID()));
+
+/** Opens one of the user's stored chats with its messages. Rejects if it isn't theirs. */
+export const openChat = async (id: string) => swap(build(id, await getChatMessages<Msg>(id)));
+
+let resumed: Promise<void> | null = null;
+/**
+ * Once per sign-in: reload the chat in localStorage if it is this user's, else their latest one.
+ * Leaves a chat alone that already has messages (the user typed before history arrived).
+ */
+export const resumeChat = () =>
+  (resumed ??= (async () => {
+    let id = localStorage.getItem(CHAT_KEY);
+    let messages = id ? await getChatMessages<Msg>(id).catch(() => null) : null;
+    if (!messages) {
+      const [latest] = await listChats(1);
+      if (!latest) return;
+      id = latest.id;
+      messages = await getChatMessages<Msg>(id);
+    }
+    if (!getChat().messages.length) swap(build(id!, messages));
+  })().catch(() => {})); // shortcut: history that fails to load leaves a fresh chat, no retry
+
+/** Sign-out: forget the chat and its id, so the next account starts from its own history. */
+export function resetChat() {
+  swap(null);
+  resumed = null;
+  localStorage.removeItem(CHAT_KEY);
 }
 
 /** Puts text in the composer of whichever Genie chat is mounted. */
