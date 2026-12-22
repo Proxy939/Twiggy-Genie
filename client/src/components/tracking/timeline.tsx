@@ -27,18 +27,18 @@ export function OrderProgressBar({ status }: { status: string }) {
         return (
           <div key={key} className={`flex items-center ${i < STAGES.length - 1 ? "flex-1" : ""}`}>
             <span
-              className={`inline-flex size-8 shrink-0 items-center justify-center rounded-full transition-colors ${
+              className={`inline-flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-ink-900 transition-colors ${
                 current
-                  ? "bg-brand-600 text-white ring-4 ring-brand-50"
+                  ? "bg-brand-500 text-ink-900 ring-4 ring-brand-100"
                   : done
                     ? "bg-ink-900 text-white"
-                    : "bg-surface-100 text-ink-500"
+                    : "bg-white text-ink-500"
               }`}
             >
               <Icon width={15} height={15} />
             </span>
             {i < STAGES.length - 1 && (
-              <span className={`mx-1.5 h-1 flex-1 rounded-full ${i < active ? "bg-ink-900" : "bg-surface-100"}`} />
+              <span className={`mx-1.5 h-1.5 flex-1 rounded-full ${i < active ? "bg-ink-900" : "bg-line-200"}`} />
             )}
           </div>
         );

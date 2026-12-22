@@ -46,14 +46,12 @@ export function DishCard({
       disabled={closed || busy}
       aria-busy={busy}
       onClick={onAdd}
-      className={`z-10 inline-flex h-10 min-w-10 items-center justify-center gap-1 rounded-full px-2.5 text-meta font-bold transition-colors disabled:opacity-60 ${
-        photo ? "absolute right-3 bottom-3 shadow-float" : "relative shrink-0 self-end"
+      className={`z-10 inline-flex h-10 min-w-10 items-center justify-center gap-1 rounded-full border-2 border-ink-900 px-2.5 text-meta font-bold shadow-btn transition-all hover:-translate-y-0.5 disabled:opacity-60 ${
+        photo ? "absolute right-3 bottom-3" : "relative shrink-0 self-end"
       } ${
         qty > 0
           ? "bg-ink-900 text-white hover:bg-ink-700"
-          : photo
-            ? "bg-white text-ink-900 hover:bg-surface-100"
-            : "bg-surface-100 text-ink-900 hover:bg-line-200"
+          : "bg-brand-500 text-ink-900 hover:bg-[#ff9a2e]"
       }`}
     >
       {busy ? (
@@ -69,24 +67,24 @@ export function DishCard({
   );
   return (
     <article
-      className={`group relative isolate flex rounded-card ${
-        photo ? "flex-col gap-3 sm:row-span-2" : "gap-3 border border-line-200 p-4 transition-colors hover:border-ink-900"
+      className={`group relative isolate flex rounded-card border-2 border-ink-900 bg-white shadow-card transition-transform hover:-translate-y-0.5 ${
+        photo ? "flex-col overflow-hidden sm:row-span-2" : "gap-3 p-4"
       }`}
     >
       {photo && (
-        <div className="relative">
+        <div className="relative border-b-2 border-ink-900">
           <Photo
             src={dishPhoto(d.name, cuisine)}
             alt=""
             sizes={SIZES}
-            className={`aspect-dish rounded-card [&_img]:transition-transform [&_img]:duration-300 [&_img]:ease-out-soft group-hover:[&_img]:scale-[1.03] ${
+            className={`aspect-dish [&_img]:transition-transform [&_img]:duration-300 [&_img]:ease-out-soft group-hover:[&_img]:scale-[1.03] ${
               blocked ? "[&_img]:opacity-50 [&_img]:grayscale" : ""
             }`}
           />
           {addButton}
         </div>
       )}
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className={`flex min-w-0 flex-1 flex-col gap-1 ${photo ? "p-4" : ""}`}>
         <h3>
           <button
             type="button"

@@ -19,7 +19,7 @@ import type { Me, Order } from "@/types/api";
 export default function HomePage() {
   const [me] = useMe(false);
   return (
-    <div className="min-h-dvh bg-white">
+    <div className="min-h-dvh bg-cream">
       <AppHeader me={me} />
       <main className="page-container flex flex-col gap-section pb-section pt-6">
         {me ? <SignedInHome me={me} /> : me === null && <SignedOutHome />}

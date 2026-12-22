@@ -93,7 +93,7 @@ export default function CheckoutPage() {
   const eta = etaText(preview?.eta_minutes ?? cart?.eta_minutes);
 
   return (
-    <div className="min-h-dvh bg-white">
+    <div className="min-h-dvh bg-cream">
       <AppHeader me={me} />
       <main className="page-container pt-6 pb-section">
         <h1 className="text-title font-bold text-ink-900">Checkout</h1>

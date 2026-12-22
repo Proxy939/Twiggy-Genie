@@ -12,7 +12,7 @@ export function ActiveOrderBar({ order: initial }: { order: Order }) {
   if (isFinal(order.status)) return null;
   const eta = etaText(order.eta_remaining_minutes);
   return (
-    <section aria-label="Your order" className="flex flex-col gap-4 rounded-card bg-surface-50 p-5 lg:flex-row lg:items-center lg:gap-10 lg:px-6">
+    <section aria-label="Your order" className="flex flex-col gap-4 rounded-card border-2 border-ink-900 bg-sky-50 p-5 shadow-card lg:flex-row lg:items-center lg:gap-10 lg:px-6">
       <div className="min-w-0 lg:w-80">
         <p aria-live="polite" className="text-subhead font-bold text-ink-900">
           {statusLabel(order.status)}

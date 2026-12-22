@@ -19,8 +19,8 @@ export function ConfirmCard({
   const a = preview.delivery_address;
   const addr = a.address_text ? `${a.address_text}, ${a.city}` : a.city;
   return (
-    <section aria-label="Order summary" className="overflow-hidden rounded-card border border-line-200 bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-200 bg-surface-50 px-4 py-3">
+    <section aria-label="Order summary" className="overflow-hidden rounded-card border-2 border-ink-900 bg-white shadow-card">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink-900 bg-sky-50 px-4 py-3">
         <h3 className="flex items-center gap-2 text-body font-bold text-ink-900">
           <StoreIcon width={16} height={16} className="text-brand-600" />
           <span>{preview.restaurant.name}</span>

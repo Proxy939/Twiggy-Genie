@@ -16,7 +16,7 @@ export default function GeniePage() {
   const [me] = useMe(false);
   // The chat reads localStorage, so it renders only in the browser, once we know who is signed in.
   return me === undefined ? (
-    <div className="flex min-h-dvh items-center justify-center bg-white text-meta font-medium text-ink-600">Loading…</div>
+    <div className="flex min-h-dvh items-center justify-center bg-cream text-meta font-semibold text-ink-600">Loading…</div>
   ) : (
     <GenieScreen me={me} />
   );
@@ -29,7 +29,7 @@ function GenieScreen({ me }: { me: Me | null }) {
   const grid = me ? "lg:grid-cols-[minmax(0,1fr)_var(--container-cart)] xl:grid-cols-[18rem_minmax(0,1fr)_var(--container-cart)]" : "";
 
   return (
-    <div className="flex h-dvh flex-col bg-white">
+    <div className="flex h-dvh flex-col bg-cream">
       <AppHeader me={me} />
       <main className="page-container flex min-h-0 w-full flex-1 flex-col">
         <div className="flex flex-wrap items-center justify-between gap-2 py-4">
@@ -49,7 +49,7 @@ function GenieScreen({ me }: { me: Me | null }) {
               <button
                 type="button"
                 onClick={newChat}
-                className="rounded-full bg-surface-100 px-3 py-1.5 text-meta font-semibold text-ink-900 hover:bg-line-200"
+                className="rounded-full border-2 border-ink-900 bg-white px-3.5 py-1.5 text-meta font-bold text-ink-900 shadow-btn transition-all hover:-translate-y-0.5 hover:bg-surface-50"
               >
                 New chat
               </button>
@@ -59,20 +59,20 @@ function GenieScreen({ me }: { me: Me | null }) {
 
         <div className={`grid min-h-0 flex-1 grid-rows-1 gap-6 pb-4 ${grid}`}>
           {me && (
-            <aside aria-label="Your details" className="hidden min-h-0 flex-col gap-4 overflow-y-auto xl:flex">
-              <section className={`${card} flex flex-col gap-3 bg-surface-50 p-5`}>
+            <aside aria-label="Your details" className="hidden min-h-0 flex-col gap-4 overflow-y-auto pb-1 xl:flex">
+              <section className={`${card} flex flex-col gap-3 bg-white p-5`}>
                 <h2 className="text-subhead font-bold text-ink-900">Your details</h2>
                 <p className="text-meta text-ink-600">Genie uses these when it searches and fills your cart.</p>
                 <ProfileChips me={me} />
               </section>
-              <section className={`${card} flex flex-col gap-3 bg-surface-50 p-5`}>
+              <section className={`${card} flex flex-col gap-3 bg-sky-50 p-5`}>
                 <h2 className="text-subhead font-bold text-ink-900">Try asking</h2>
                 <PromptButtons />
               </section>
             </aside>
           )}
           <GenieChat me={me} variant="page" />
-          {me && <CartPanel showCheckout className={`${card} hidden min-h-0 bg-surface-50 p-5 lg:flex`} />}
+          {me && <CartPanel showCheckout className={`${card} hidden min-h-0 bg-white p-5 lg:flex`} />}
         </div>
       </main>
     </div>

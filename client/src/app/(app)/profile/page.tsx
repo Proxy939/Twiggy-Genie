@@ -116,7 +116,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="min-h-dvh bg-white">
+    <div className="min-h-dvh bg-cream">
       <AppHeader me={me} />
       <main className="page-container grid items-start gap-6 pt-6 pb-section lg:grid-cols-12 lg:gap-8">
         <section className={`${card} flex flex-col gap-5 p-5 sm:p-6 lg:col-span-7`}>

@@ -11,7 +11,7 @@ export function SectionHeader({ title, description, href }: { title: string; des
       {href && (
         <Link
           href={href}
-          className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-surface-100 px-4 text-meta font-semibold text-ink-900 transition-colors hover:bg-line-200"
+          className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border-2 border-ink-900 bg-white px-4 text-meta font-bold text-ink-900 shadow-btn transition-all hover:-translate-y-0.5 hover:bg-sky-50"
         >
           See all<span className="sr-only">: {title}</span>
           <ArrowRightIcon width={16} height={16} />

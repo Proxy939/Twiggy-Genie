@@ -10,7 +10,7 @@ import type { Me } from "@/types/api";
 const EXAMPLE = "Order something spicy under ₹300 that arrives in 30 minutes, no peanuts";
 const QUICK_PROMPTS = ["Quick South Indian under ₹250", "Biryani arriving within 35 minutes"];
 
-const pill = "rounded-full border border-line-200 bg-white px-3 py-1.5";
+const pill = "rounded-full border-2 border-ink-900 bg-white px-3 py-1 font-semibold";
 
 /** City, diet, allergens and budget that Genie applies, with a link to change them. */
 export function ProfileChips({ me }: { me: Me }) {
@@ -37,9 +37,9 @@ export function PromptButtons() {
       <button
         type="button"
         onClick={() => prefillGenie(EXAMPLE)}
-        className="rounded-card border border-line-200 bg-white px-4 py-2.5 text-left text-body text-ink-900 transition-colors hover:border-ink-900"
+        className="rounded-card border-2 border-ink-900 bg-white px-4 py-2.5 text-left text-body text-ink-900 shadow-btn transition-all hover:-translate-y-0.5 hover:bg-surface-50"
       >
-        <span className="font-semibold">Try:</span> {EXAMPLE}
+        <span className="font-bold">Try:</span> {EXAMPLE}
       </button>
       <div className="flex flex-wrap gap-2">
         {QUICK_PROMPTS.map((q) => (
@@ -47,7 +47,7 @@ export function PromptButtons() {
             key={q}
             type="button"
             onClick={() => prefillGenie(q)}
-            className="rounded-full border border-line-200 bg-white px-3.5 py-2 text-meta font-medium text-ink-700 transition-colors hover:border-ink-900 hover:text-ink-900"
+            className="rounded-full border-2 border-ink-900 bg-white px-3.5 py-2 text-meta font-bold text-ink-900 shadow-btn transition-all hover:-translate-y-0.5 hover:bg-brand-50"
           >
             {q}
           </button>
@@ -61,9 +61,9 @@ export function PromptButtons() {
 export function GenieIntro({ me, sideDetails = false }: { me: Me | null; sideDetails?: boolean }) {
   const hide = sideDetails ? "xl:hidden" : "";
   return (
-    <div className="flex flex-col gap-4 rounded-banner border border-line-200 bg-surface-50 p-5 sm:p-6">
+    <div className="flex flex-col gap-4 rounded-banner border-2 border-ink-900 bg-sky-50 p-5 shadow-card sm:p-6">
       <div className="flex flex-col gap-1.5">
-        <p className="text-subhead font-bold text-ink-900">
+        <p className="font-display text-heading text-ink-900">
           {me ? `What are you in the mood for in ${me.profile.city}?` : "Ask for dinner in plain language."}
         </p>
         <p className="text-body text-ink-700">

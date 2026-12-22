@@ -25,9 +25,9 @@ export function OrderAgain({ orders }: { orders: Order[] }) {
           <li key={o.id}>
             <Link
               href={`/restaurants/${o.restaurant.id}`}
-              className="group flex items-center gap-3 rounded-card border border-line-200 p-3 transition-colors hover:border-line-300 hover:bg-surface-50"
+              className="group flex items-center gap-3 rounded-card border-2 border-ink-900 bg-white p-3 shadow-btn transition-all hover:-translate-y-0.5 hover:bg-surface-50"
             >
-              <Photo src={dishPhoto(o.items[0]?.name ?? "")} alt="" sizes="4.5rem" className="size-18 shrink-0 rounded-thumb" />
+              <Photo src={dishPhoto(o.items[0]?.name ?? "")} alt="" sizes="4.5rem" className="size-18 shrink-0 rounded-thumb border-2 border-ink-900" />
               <div className="min-w-0">
                 <p className="truncate text-body font-bold text-ink-900 underline-offset-2 group-hover:underline">{o.restaurant.name}</p>
                 <p className="truncate text-meta text-ink-600">

@@ -132,7 +132,7 @@ export default function OrderPage() {
   const notFound = error instanceof ApiError && error.status === 404;
 
   return (
-    <div className="min-h-dvh bg-white">
+    <div className="min-h-dvh bg-cream">
       <AppHeader me={me} />
       <main className="page-container pt-6 pb-section">
         {error ? (

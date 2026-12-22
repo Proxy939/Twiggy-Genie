@@ -38,7 +38,7 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-white">
+    <div className="min-h-dvh bg-cream">
       <AppHeader me={null} />
       <main className="page-container grid gap-8 py-8 lg:grid-cols-12">
         <div className="mx-auto flex w-full max-w-lg flex-col gap-5 lg:col-span-5 lg:max-w-none xl:px-8">

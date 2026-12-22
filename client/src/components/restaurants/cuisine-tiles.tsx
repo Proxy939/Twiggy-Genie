@@ -12,15 +12,15 @@ export function CuisineTiles() {
           <li key={c} className="w-36 shrink-0 md:w-auto">
             <Link
               href={`/restaurants?cuisine=${encodeURIComponent(c)}`}
-              className="group relative isolate block aspect-square overflow-hidden rounded-card bg-surface-100"
+              className="group relative isolate block aspect-square overflow-hidden rounded-card border-2 border-ink-900 bg-surface-100 shadow-btn transition-transform hover:-translate-y-1"
             >
               <Photo
                 src={cuisinePhoto(c)}
                 alt=""
                 sizes="(min-width: 1024px) 12vw, (min-width: 768px) 25vw, 9rem"
-                className="absolute! inset-0 -z-10 [&_img]:transition-transform [&_img]:duration-300 [&_img]:ease-out-soft group-hover:[&_img]:scale-[1.04]"
+                className="absolute! inset-0 -z-10 [&_img]:transition-transform [&_img]:duration-300 [&_img]:ease-out-soft group-hover:[&_img]:scale-[1.06]"
               />
-              <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-white via-white/90 to-white/0 px-3 pb-2.5 pt-8 text-body font-bold text-ink-900">
+              <span className="absolute inset-x-0 bottom-0 border-t-2 border-ink-900 bg-white/95 px-2.5 py-2 text-center font-display text-meta uppercase tracking-wide text-ink-900">
                 {c}
               </span>
             </Link>

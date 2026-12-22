@@ -122,7 +122,7 @@ export function SearchBox({ className = "" }: { className?: string }) {
 
   return (
     <div ref={ref} className={`relative ${className}`}>
-      <div className="flex min-h-11 items-center gap-2 rounded-full bg-surface-100 px-4 transition-colors focus-within:bg-white focus-within:ring-2 focus-within:ring-ink-900">
+      <div className="flex min-h-10 items-center gap-2 rounded-full border-2 border-ink-900/20 bg-cream px-4 transition-all focus-within:border-ink-900 focus-within:bg-white focus-within:shadow-btn">
         <SearchIcon width={18} height={18} className="shrink-0 text-ink-600" />
         <label htmlFor="site-search" className="sr-only">
           Search restaurants and dishes

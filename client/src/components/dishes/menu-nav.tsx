@@ -37,7 +37,7 @@ export function MenuNav({ groups, layout, className = "" }: { groups: Group[]; l
 
   if (layout === "chips")
     return (
-      <nav ref={ref} aria-label="Menu" className={`sticky top-header z-10 border-b border-line-200 bg-white py-3 ${className}`}>
+      <nav ref={ref} aria-label="Menu" className={`sticky top-header z-10 border-y-2 border-ink-900 bg-cream/95 py-3 backdrop-blur-sm ${className}`}>
         <ul className="no-scrollbar flex gap-2 overflow-x-auto">
           {groups.map((g) => (
             <li key={g.id}>

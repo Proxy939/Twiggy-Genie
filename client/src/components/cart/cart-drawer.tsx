@@ -11,9 +11,9 @@ export function CartDrawer() {
   const cart = useCart();
   return (
     <Dialog open={open} onClose={closeCartDrawer} label="Your cart" variant="drawer">
-      <div className="flex items-center justify-between border-b border-line-200 px-5 py-4">
-        <h2 className="text-heading font-bold text-ink-900">Your cart</h2>
-        <button type="button" aria-label="Close cart" onClick={closeCartDrawer} className={iconBtn}>
+      <div className="flex items-center justify-between border-b-2 border-ink-900 bg-brand-500 px-5 py-4">
+        <h2 className="text-heading text-ink-900">Your cart</h2>
+        <button type="button" aria-label="Close cart" onClick={closeCartDrawer} className={`${iconBtn} bg-white/80`}>
           <XIcon />
         </button>
       </div>

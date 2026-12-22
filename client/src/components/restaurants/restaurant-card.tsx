@@ -40,17 +40,20 @@ export function RestaurantCard({ r, photo, showMatches = false }: { r: Restauran
   const matches = showMatches ? (r.matching_dishes ?? []).map((d) => d.name) : [];
 
   return (
-    <Link href={`/restaurants/${r.id}`} className="group flex flex-col gap-3 rounded-card outline-offset-4">
+    <Link
+      href={`/restaurants/${r.id}`}
+      className="group flex flex-col overflow-hidden rounded-card border-2 border-ink-900 bg-white shadow-card outline-offset-4 transition-transform hover:-translate-y-1"
+    >
       <Photo
         src={photo}
         alt=""
         sizes={SIZES}
-        className={`aspect-card rounded-card [&_img]:transition-transform [&_img]:duration-300 [&_img]:ease-out-soft group-hover:[&_img]:scale-[1.03] ${
+        className={`aspect-card border-b-2 border-ink-900 [&_img]:transition-transform [&_img]:duration-300 [&_img]:ease-out-soft group-hover:[&_img]:scale-[1.04] ${
           r.is_open ? "" : "[&_img]:opacity-60 [&_img]:grayscale"
         }`}
       />
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <h3 className="truncate text-subhead font-bold text-ink-900 underline-offset-2 group-hover:underline">{r.name}</h3>
+      <div className="flex min-w-0 flex-col gap-0.5 p-3.5">
+        <h3 className="truncate font-display text-subhead text-ink-900 underline-offset-2 group-hover:underline">{r.name}</h3>
         <p className="truncate text-meta tabular-nums text-ink-600">
           {meta.map((part, i) => (
             <Fragment key={i}>
@@ -61,7 +64,7 @@ export function RestaurantCard({ r, photo, showMatches = false }: { r: Restauran
         </p>
         <StatusLine isOpen={r.is_open} hours={r.open_hours} />
         {matches.length > 0 && (
-          <p className="truncate text-meta text-ink-700">
+          <p className="truncate text-meta font-semibold text-sky-700">
             Matches: {matches.slice(0, 2).join(", ")}
             {matches.length > 2 && ` +${matches.length - 2} more`}
           </p>

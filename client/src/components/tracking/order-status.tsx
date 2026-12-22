@@ -9,7 +9,7 @@ import type { Order } from "@/types/api";
 export function OrderStatus({ order: initial }: { order: Order }) {
   const order = useLiveOrder(initial, initial.id)!;
   return (
-    <section aria-label="Order status" className="flex flex-col gap-3 rounded-card border border-line-200 bg-white p-4">
+    <section aria-label="Order status" className="flex flex-col gap-3 rounded-card border-2 border-ink-900 bg-white p-4 shadow-card">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-body font-bold text-ink-900">{order.restaurant.name}</p>
         <span className="text-meta font-semibold tabular-nums text-ink-900">{rupees(order.total_inr)}</span>
@@ -22,7 +22,7 @@ export function OrderStatus({ order: initial }: { order: Order }) {
       <div className="pt-1">
         <Link
           href={`/orders/${order.id}`}
-          className="inline-flex min-h-9 items-center rounded-full bg-surface-100 px-4 text-meta font-semibold text-ink-900 transition-colors hover:bg-line-200"
+          className="inline-flex min-h-9 items-center rounded-full border-2 border-ink-900 bg-sky-500 px-4 text-meta font-bold text-white shadow-btn transition-all hover:-translate-y-0.5 hover:bg-sky-600"
         >
           Track order
         </Link>

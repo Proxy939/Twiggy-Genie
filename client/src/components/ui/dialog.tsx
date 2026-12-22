@@ -45,7 +45,7 @@ export function Dialog({
       }}
       onClose={() => open && onClose()}
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className={`fixed overflow-y-auto overscroll-contain border-0 bg-white p-0 text-ink-900 ${VARIANT[variant]} ${className}`}
+      className={`fixed overflow-y-auto overscroll-contain border-2 border-ink-900 bg-cream p-0 text-ink-900 ${VARIANT[variant]} ${className}`}
     >
       {/* Children cover the whole box, so a click that lands on <dialog> itself is a scrim click. */}
       {open && <div className="flex min-h-full flex-col">{children}</div>}

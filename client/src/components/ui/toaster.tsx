@@ -10,7 +10,7 @@ export function Toaster() {
         <div
           key={t.id}
           role={t.tone === "error" ? "alert" : "status"}
-          className={`pointer-events-auto flex animate-pop-in items-start gap-3 rounded-card px-4 py-3 text-meta font-medium shadow-pop ${
+          className={`pointer-events-auto flex animate-pop-in items-start gap-3 rounded-card border-2 border-ink-900 px-4 py-3 text-meta font-bold shadow-pop ${
             t.tone === "error" ? "bg-chilli-700 text-white" : "bg-ink-900 text-white"
           }`}
         >

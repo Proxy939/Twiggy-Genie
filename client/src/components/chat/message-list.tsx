@@ -21,7 +21,7 @@ function errorOf(e: Error): { code?: string; message: string } {
 
 function GenieUnavailable() {
   return (
-    <div role="alert" className="flex flex-col items-start gap-3 rounded-card border border-line-200 bg-surface-50 p-4">
+    <div role="alert" className="flex flex-col items-start gap-3 rounded-card border-2 border-ink-900 bg-surface-50 p-4 shadow-card">
       <p className="text-body text-ink-900">
         Genie isn&apos;t set up on this server yet. You can still browse restaurants and order from a menu.
       </p>
@@ -75,7 +75,7 @@ export function MessageList({
     <>
       {messages.map((m) =>
         m.role === "user" ? (
-          <p key={m.id} className="max-w-[85%] self-end rounded-banner rounded-br-sm bg-ink-900 px-4 py-2.5 text-body text-white">
+          <p key={m.id} className="max-w-[85%] self-end rounded-banner rounded-br-sm border-2 border-ink-900 bg-brand-500 px-4 py-2.5 text-body font-semibold text-ink-900 shadow-btn">
             {textOf(m)}
           </p>
         ) : (

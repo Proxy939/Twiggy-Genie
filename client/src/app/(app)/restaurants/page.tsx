@@ -26,7 +26,7 @@ const Title = ({ children }: { children: string }) => <h1 className="line-clamp-
 export default function RestaurantsPage() {
   const [me] = useMe();
   return (
-    <div className="min-h-dvh bg-white">
+    <div className="min-h-dvh bg-cream">
       <AppHeader me={me} />
       {/* useSearchParams needs a Suspense boundary, or the static build fails. */}
       <Suspense
@@ -117,7 +117,7 @@ function RestaurantListing({ me }: { me: Me | null | undefined }) {
         </label>
       </div>
 
-      <div className="sticky top-header z-20 -mx-gutter mt-4 mb-6 border-b border-line-200 bg-white px-gutter py-3">
+      <div className="sticky top-header z-20 -mx-gutter mt-4 mb-6 border-y-2 border-ink-900 bg-cream/95 px-gutter py-3 backdrop-blur-sm">
         <FilterBar get={get} set={set} />
       </div>
 

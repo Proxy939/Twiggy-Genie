@@ -66,7 +66,7 @@ export default function MenuPage() {
   const notFound = error instanceof ApiError && (error.status === 404 || NOT_FOUND.includes(error.code ?? ""));
 
   return (
-    <div className="flex min-h-dvh flex-col bg-white">
+    <div className="flex min-h-dvh flex-col bg-cream">
       <AppHeader me={me} />
       <main className="page-container flex-1 pt-6 pb-28 lg:pb-16">
         {error ? (
@@ -135,7 +135,7 @@ export default function MenuPage() {
               </div>
               <CartPanel
                 showCheckout
-                className="sticky top-[calc(var(--spacing-header)+1rem)] hidden max-h-[calc(100dvh-var(--spacing-header)-2rem)] self-start rounded-card border border-line-200 bg-white p-5 lg:flex"
+                className="sticky top-[calc(var(--spacing-header)+1rem)] hidden max-h-[calc(100dvh-var(--spacing-header)-2rem)] self-start rounded-card border-2 border-ink-900 bg-white p-5 shadow-card lg:flex"
               />
             </div>
           </>
@@ -143,7 +143,7 @@ export default function MenuPage() {
       </main>
 
       {count > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line-200 bg-white px-gutter py-3 lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-ink-900 bg-cream px-gutter py-3 lg:hidden">
           <button type="button" onClick={openCartDrawer} className={`${btn} w-full tabular-nums`}>
             View cart · {count} {count === 1 ? "item" : "items"} · {rupees(cart!.total_inr)}
           </button>

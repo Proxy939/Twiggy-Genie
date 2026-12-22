@@ -61,7 +61,7 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
           {ALLERGENS.map((a) => (
             <label
               key={a}
-              className="flex min-h-9 cursor-pointer items-center gap-2 rounded-full bg-surface-100 px-3.5 text-meta font-semibold text-ink-900 transition-colors hover:bg-line-200 has-checked:bg-ink-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-ink-900 has-focus-visible:outline-offset-2"
+              className="flex min-h-9 cursor-pointer items-center gap-2 rounded-full border-2 border-ink-900 bg-white px-3.5 text-meta font-bold text-ink-900 transition-all hover:-translate-y-0.5 hover:bg-surface-50 has-checked:bg-sky-500 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-sky-500 has-focus-visible:outline-offset-2"
             >
               <input
                 type="checkbox"

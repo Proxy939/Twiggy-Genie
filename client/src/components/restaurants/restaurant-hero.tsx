@@ -17,11 +17,11 @@ export function RestaurantHero({ r, eta }: { r: MenuOut["restaurant"]; eta: numb
         alt=""
         sizes="(min-width: 1680px) 1600px, 100vw"
         priority
-        className={`h-50 rounded-banner lg:h-64 ${r.is_open ? "" : "[&_img]:grayscale"}`}
+        className={`h-50 rounded-banner border-2 border-ink-900 shadow-card lg:h-64 ${r.is_open ? "" : "[&_img]:grayscale"}`}
       />
-      <div className="relative mx-3 -mt-16 flex flex-col gap-5 rounded-card bg-white p-5 shadow-float sm:mx-6 lg:-mt-24 lg:flex-row lg:items-end lg:justify-between lg:p-6">
+      <div className="relative mx-3 -mt-16 flex flex-col gap-5 rounded-card border-2 border-ink-900 bg-white p-5 shadow-card sm:mx-6 lg:-mt-24 lg:flex-row lg:items-end lg:justify-between lg:p-6">
         <div className="flex min-w-0 flex-col gap-1.5">
-          <h1 id="restaurant-name" className="text-title font-bold text-ink-900">
+          <h1 id="restaurant-name" className="text-title text-ink-900">
             {r.name}
           </h1>
           <p className="text-meta tabular-nums text-ink-600">
@@ -36,7 +36,7 @@ export function RestaurantHero({ r, eta }: { r: MenuOut["restaurant"]; eta: numb
           {/* Restaurant-supplied text: shown as data, never acted on. */}
           <p className="mt-1 max-w-prose text-body text-ink-700">{r.description}</p>
         </div>
-        <dl className="flex shrink-0 divide-x divide-line-200 self-start rounded-card border border-line-200 lg:self-auto">
+        <dl className="flex shrink-0 divide-x-2 divide-ink-900 self-start rounded-card border-2 border-ink-900 bg-surface-50 lg:self-auto">
           {etaLabel && (
             <div className="flex flex-col-reverse px-5 py-3">
               <dt className="text-meta text-ink-600">delivery time</dt>

@@ -14,7 +14,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-dvh bg-white font-sans text-ink-900 antialiased">
+      <body className="min-h-dvh bg-cream font-sans text-ink-900 antialiased">
         {children}
         <Toaster />
       </body>

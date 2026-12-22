@@ -24,7 +24,7 @@ export function QuantityStepper({
 }) {
   const trash = trashAtMin && value <= min;
   return (
-    <div aria-busy={busy} className="inline-flex items-center self-start rounded-full bg-surface-100 p-0.5">
+    <div aria-busy={busy} className="inline-flex items-center self-start rounded-full border-2 border-ink-900 bg-surface-50 p-0.5">
       <button
         type="button"
         aria-label={trash ? `Remove ${label}` : `Remove one ${label}`}

@@ -26,7 +26,7 @@ export function Composer({
           e.preventDefault();
           onSend(draft);
         }}
-        className="flex flex-wrap items-center gap-2 rounded-full border border-line-200 bg-surface-50 p-1.5 pl-4 transition-colors focus-within:border-ink-900 focus-within:bg-white"
+        className="flex flex-wrap items-center gap-2 rounded-full border-2 border-ink-900 bg-white p-1.5 pl-4 shadow-btn transition-all focus-within:ring-2 focus-within:ring-sky-500"
       >
         <SparkIcon width={17} height={17} className="hidden shrink-0 text-saffron-500 sm:block" />
         <label htmlFor="composer" className="sr-only">
@@ -55,7 +55,7 @@ export function Composer({
         ) : (
           <button
             type="submit"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-brand-600 px-4 text-meta font-semibold text-white transition-colors hover:bg-brand-700"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border-2 border-ink-900 bg-brand-500 px-4 text-meta font-bold text-ink-900 transition-all hover:bg-[#ff9a2e]"
           >
             <SendIcon width={15} height={15} />
             <span>Send</span>

@@ -6,17 +6,17 @@ import { Photo } from "@/components/ui/photo";
 import { openGenie } from "@/stores/genie";
 
 const action =
-  "inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 text-body font-semibold text-ink-900 transition-colors hover:bg-surface-100";
+  "inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink-900 bg-brand-500 px-5 text-body font-bold text-ink-900 shadow-btn transition-all hover:-translate-y-0.5 hover:bg-[#ff9a2e] active:translate-y-0.5 active:shadow-none";
 
 function Banner({ photo, title, body, children }: { photo: string; title: ReactNode; body: string; children: ReactNode }) {
   return (
     // 5:2 where the text fits in it (one column from sm, two up from xl); on phones and two-up at lg the text sets the height.
-    <div className="relative isolate flex w-full rounded-banner bg-ink-900 sm:aspect-banner lg:max-xl:aspect-auto">
-      <Photo src={photo} alt="" sizes="(min-width: 1024px) 50vw, 100vw" priority className="absolute! inset-0 -z-10 rounded-banner" />
-      <div aria-hidden className="absolute inset-0 -z-10 rounded-banner bg-linear-to-r from-ink-900/85 via-ink-900/55 to-ink-900/0" />
+    <div className="relative isolate flex w-full overflow-hidden rounded-banner border-2 border-ink-900 bg-ink-900 shadow-card sm:aspect-banner lg:max-xl:aspect-auto">
+      <Photo src={photo} alt="" sizes="(min-width: 1024px) 50vw, 100vw" priority className="absolute! inset-0 -z-10" />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-r from-ink-900/90 via-ink-900/60 to-ink-900/10" />
       <div className="flex max-w-md flex-col items-start justify-center gap-3 p-6 lg:p-8">
-        <h2 className="text-heading font-bold text-white">{title}</h2>
-        <p className="text-body text-white/85">{body}</p>
+        <h2 className="text-heading text-white">{title}</h2>
+        <p className="text-body text-white/90">{body}</p>
         {children}
       </div>
     </div>
@@ -25,7 +25,7 @@ function Banner({ photo, title, body, children }: { photo: string; title: ReactN
 
 /** Two true messages: ordering by chat, and the demo's ₹0 delivery fee. No invented offers. */
 export function PromoBanners({ signedIn }: { signedIn: boolean }) {
-  const spark = <SparkIcon width={18} height={18} className="text-saffron-500" />;
+  const spark = <SparkIcon width={18} height={18} className="text-ink-900" />;
   return (
     <section aria-label="Ways to order" className="grid grid-cols-1 gap-5 lg:grid-cols-2">
       <Banner
