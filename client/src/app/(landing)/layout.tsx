@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { Analytics } from "@vercel/analytics/next";
 import { LandingBootstrap } from "@/components/landing/landing-bootstrap";
 import { LANDING_SVG_SPRITE } from "@/components/landing/svg-sprite";
 
@@ -30,6 +31,7 @@ export default function LandingLayout({ children }: { children: ReactNode }) {
           dangerouslySetInnerHTML={{ __html: LANDING_SVG_SPRITE }}
         />
         <LandingBootstrap />
+        <Analytics />
       </body>
     </html>
   );
