@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BackendStatus } from "@/components/landing/backend-status";
 import { Fragment } from "react";
 
 export const metadata: Metadata = {
@@ -233,8 +234,9 @@ export default function LandingPage() {
                   </a>
                 </li>
                 <li className="menu-item" role="none">
-                  <a href="/login" className="menu-item__head__link" role="menuitem">
+                  <a href="/login" className="menu-item__head__link" role="menuitem" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
                     Sign In
+                    <BackendStatus />
                   </a>
                 </li>
                 <li className="menu-item" role="none">
@@ -276,8 +278,9 @@ export default function LandingPage() {
             <nav id="main-navigation" className="menu-container" role="navigation" aria-label="Account navigation">
               <ul className="menu" role="menubar">
                 <li className="menu-item" role="none">
-                  <a href="/login" className="menu-item__head__link" role="menuitem">
+                  <a href="/login" className="menu-item__head__link" role="menuitem" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
                     Sign In
+                    <BackendStatus />
                   </a>
                 </li>
                 <li className="menu-item" role="none">
