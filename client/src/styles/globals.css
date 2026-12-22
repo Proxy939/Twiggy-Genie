@@ -1,13 +1,20 @@
 @import "tailwindcss";
 
+/* Every design token lives here. Components use the generated utilities (bg-brand-600, text-title, max-w-cart, rounded-card…). */
 @theme {
   --font-sans: "Instrument Sans", system-ui, -apple-system, sans-serif;
 
-  /* Food-app palette inspired by the DoorDash UI reference: crisp white ground, warm neutrals, vermilion red CTAs, semantic green. */
-  --color-brand-700: #c21200;
-  --color-brand-600: #d91400;
-  --color-brand-500: #eb1700;
-  --color-brand-50: #fef1f0;
+  /* Twiggy chilli: white text on brand-600 is 5.0:1. */
+  --color-brand-50: #fdf1ec;
+  --color-brand-100: #fbe0d6;
+  --color-brand-500: #e05a2f;
+  --color-brand-600: #c8401e;
+  --color-brand-700: #a5321a;
+
+  /* Saffron marks Genie only. */
+  --color-saffron-50: #fef6e4;
+  --color-saffron-500: #f2a516;
+  --color-saffron-700: #8f5a00;
 
   --color-ink-900: #191919;
   --color-ink-700: #3d3d3d;
@@ -25,6 +32,110 @@
 
   --color-chilli-700: #b41e0e;
   --color-chilli-50: #fef1f0;
+
+  --color-warn-50: #fff6e0;
+  --color-warn-500: #d18b00;
+  --color-warn-700: #8a5a00;
+
+  --text-display: 2.5rem;
+  --text-display--line-height: 1.1;
+  --text-display--letter-spacing: -0.03em;
+  --text-title: 2rem;
+  --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.025em;
+  --text-heading: 1.5rem;
+  --text-heading--line-height: 1.25;
+  --text-heading--letter-spacing: -0.02em;
+  --text-subhead: 1.125rem;
+  --text-subhead--line-height: 1.35;
+  --text-subhead--letter-spacing: -0.01em;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.55;
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.4;
+
+  /* Responsive values are set in the :root media blocks below. */
+  --spacing-gutter: 1rem;
+  --spacing-header: 7.25rem;
+  --spacing-section: 3rem;
+
+  --container-page: 100rem;
+  --container-menu-nav: 14rem;
+  --container-cart: 22.5rem;
+  --container-drawer: 27.5rem;
+  --container-dish-modal: 55rem;
+  --container-confirm: 27.5rem;
+  --container-search: 40rem;
+  --container-chat: 52rem;
+
+  --radius-card: 0.75rem;
+  --radius-thumb: 0.5rem;
+  --radius-input: 0.625rem;
+  --radius-banner: 1rem;
+  --radius-modal: 1.25rem;
+
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 12px rgb(0 0 0 / 0.08);
+  --shadow-pop: 0 4px 10px rgb(0 0 0 / 0.06), 0 12px 32px rgb(0 0 0 / 0.14);
+  --shadow-modal: 0 24px 64px rgb(0 0 0 / 0.24);
+
+  --aspect-card: 2 / 1;
+  --aspect-dish: 4 / 3;
+  --aspect-banner: 5 / 2;
+  --aspect-route: 40 / 21;
+
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 96rem;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-fade-in: fade-in 160ms var(--ease-out-soft);
+  --animate-slide-in-right: slide-in-right 240ms var(--ease-out-soft);
+  --animate-pop-in: pop-in 200ms var(--ease-out-soft);
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes slide-in-right {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+}
+
+@media (width >= 48rem) {
+  :root {
+    --spacing-gutter: 1.5rem;
+  }
+}
+@media (width >= 64rem) {
+  :root {
+    --spacing-gutter: 2rem;
+    --spacing-header: 4.5rem;
+  }
+}
+@media (width >= 96rem) {
+  :root {
+    --spacing-gutter: 2.5rem;
+    --spacing-section: 4rem;
+  }
+}
+
+/* Content is at most --container-page wide; the gutter sits outside it. */
+@utility page-container {
+  width: 100%;
+  margin-inline: auto;
+  max-width: calc(var(--container-page) + 2 * var(--spacing-gutter));
+  padding-inline: var(--spacing-gutter);
 }
 
 body {
@@ -37,6 +148,14 @@ body {
   outline-offset: 2px;
 }
 
+dialog::backdrop {
+  background: rgb(25 25 25 / 0.5);
+  animation: var(--animate-fade-in);
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 .no-scrollbar {
   scrollbar-width: none;
 }
@@ -47,7 +166,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  ::backdrop {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;

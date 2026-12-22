@@ -1,3 +1,5 @@
+import type { SearchResult } from "@/types/api";
+
 export const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
 export const STATUS_LABEL: Record<string, string> = {
@@ -35,3 +37,12 @@ export const allergenLabel = (a: string) => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 export const priceBand = (n: number) => "₹".repeat(Math.max(1, Math.min(4, n)));
+
+/** "30 min", or null for missing or absurd values (the reference app printed "23704 min"). */
+export const etaText = (min?: number | null) =>
+  min != null && Number.isFinite(min) && min > 0 && min <= 180 ? `${Math.round(min)} min` : null;
+export const kmText = (km?: number | null) => (km != null && Number.isFinite(km) && km >= 0 ? `${km.toFixed(1)} km` : null);
+
+/** What a restaurant card needs: a search result, or a menu's restaurant (no distance or ETA). */
+export type RestaurantLike = Pick<SearchResult, "id" | "name" | "cuisine" | "rating" | "price_band" | "is_open" | "open_hours"> &
+  Partial<Pick<SearchResult, "distance_km" | "min_eta_minutes" | "matching_dishes">>;

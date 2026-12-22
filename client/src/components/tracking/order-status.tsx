@@ -9,12 +9,12 @@ import type { Order } from "@/types/api";
 export function OrderStatus({ order: initial }: { order: Order }) {
   const order = useLiveOrder(initial, initial.id)!;
   return (
-    <section aria-label="Order status" className="flex flex-col gap-3 rounded-2xl border border-line-200 bg-white p-4 shadow-[0_2px_10px_rgb(0_0_0/.04)]">
+    <section aria-label="Order status" className="flex flex-col gap-3 rounded-card border border-line-200 bg-white p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-[15px] font-bold text-ink-900">{order.restaurant.name}</p>
-        <span className="text-sm font-semibold tabular-nums text-ink-900">{rupees(order.total_inr)}</span>
+        <p className="text-body font-bold text-ink-900">{order.restaurant.name}</p>
+        <span className="text-meta font-semibold tabular-nums text-ink-900">{rupees(order.total_inr)}</span>
       </div>
-      <p aria-live="polite" data-testid="order-status" className="text-sm font-semibold text-ink-900">
+      <p aria-live="polite" data-testid="order-status" className="text-meta font-semibold text-ink-900">
         {statusLabel(order.status)}
         {!isFinal(order.status) && <span className="font-normal text-ink-600">, about {order.eta_remaining_minutes} min to go</span>}
       </p>
@@ -22,7 +22,7 @@ export function OrderStatus({ order: initial }: { order: Order }) {
       <div className="pt-1">
         <Link
           href={`/orders/${order.id}`}
-          className="inline-flex min-h-9 items-center rounded-full bg-surface-100 px-4 text-sm font-semibold text-ink-900 transition-colors hover:bg-line-200"
+          className="inline-flex min-h-9 items-center rounded-full bg-surface-100 px-4 text-meta font-semibold text-ink-900 transition-colors hover:bg-line-200"
         >
           Track order
         </Link>

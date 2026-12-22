@@ -1,0 +1,26 @@
+"use client";
+import { Dialog } from "@/components/ui/dialog";
+import { XIcon } from "@/components/ui/icons";
+import { iconBtn } from "@/components/ui/styles";
+import { closeCartDrawer, useCart, useCartDrawer } from "@/stores/cart";
+import { CartBody } from "./cart-body";
+
+/** Right-hand cart drawer opened from the header. No data-testid: the smoke test expects one cart on /genie. */
+export function CartDrawer() {
+  const open = useCartDrawer();
+  const cart = useCart();
+  return (
+    <Dialog open={open} onClose={closeCartDrawer} label="Your cart" variant="drawer">
+      <div className="flex items-center justify-between border-b border-line-200 px-5 py-4">
+        <h2 className="text-heading font-bold text-ink-900">Your cart</h2>
+        <button type="button" aria-label="Close cart" onClick={closeCartDrawer} className={iconBtn}>
+          <XIcon />
+        </button>
+      </div>
+      {/* Any link inside (restaurant, checkout, browse) leaves the drawer. */}
+      <div className="flex-1 p-5" onClickCapture={(e) => (e.target as HTMLElement).closest("a") && closeCartDrawer()}>
+        <CartBody cart={cart} editable showCheckout />
+      </div>
+    </Dialog>
+  );
+}

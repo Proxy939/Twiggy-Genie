@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { btn, btnDark, btnQuiet, Nav } from "@/components/ui/nav";
+import { AppHeader } from "@/components/layout/app-header";
+import { InlineAlert } from "@/components/ui/alert";
+import { btn, btnDark, btnQuiet, card } from "@/components/ui/styles";
 import { ProfileFields, toPayload, type ProfileDraft } from "@/components/ui/profile-fields";
 import { useMe } from "@/hooks/use-me";
 import { API_URL, createMcpToken, listOrders, revokeToken, updateProfile } from "@/lib/api/client";
@@ -17,16 +19,16 @@ function Copyable({ label, text }: { label: string; text: string }) {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-ink-900">{label}</span>
+        <span className="text-meta font-semibold text-ink-900">{label}</span>
         <button
           type="button"
-          className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink-900 border border-line-200 hover:bg-surface-100"
+          className="min-h-9 rounded-full border border-line-200 bg-white px-3 text-meta font-semibold text-ink-900 hover:bg-surface-100"
           onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}
         >
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <pre className="overflow-x-auto rounded-xl bg-white p-3 text-xs text-ink-800 border border-line-200">{text}</pre>
+      <pre className="overflow-x-auto rounded-thumb border border-line-200 bg-white p-3 text-meta text-ink-700">{text}</pre>
     </div>
   );
 }
@@ -47,7 +49,7 @@ function Setup({ token }: { token: string }) {
       />
       <div className="flex flex-col gap-1.5">
         <Copyable label="MCP Inspector" text="npx @modelcontextprotocol/inspector" />
-        <p className="text-xs text-ink-600">
+        <p className="text-meta text-ink-600">
           Choose Streamable HTTP, enter {url} as the URL, and add the header Authorization with the value Bearer and your token.
         </p>
       </div>
@@ -114,13 +116,13 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="min-h-dvh bg-surface-50/50">
-      <Nav me={me} />
-      <main className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[1.05fr_0.95fr]">
-        <section className="flex flex-col gap-5 rounded-2xl border border-line-200 bg-white p-5 sm:p-6">
+    <div className="min-h-dvh bg-white">
+      <AppHeader me={me} />
+      <main className="page-container grid items-start gap-6 pt-6 pb-section lg:grid-cols-12 lg:gap-8">
+        <section className={`${card} flex flex-col gap-5 p-5 sm:p-6 lg:col-span-7`}>
           <div>
-            <h1 className="text-2xl font-bold tracking-[-0.02em] text-ink-900">Profile</h1>
-            {me && <p className="mt-1 text-sm text-ink-600">Signed in as {me.email}</p>}
+            <h1 className="text-title font-bold text-ink-900">Profile</h1>
+            {me && <p className="mt-1 text-body text-ink-600">Signed in as {me.email}</p>}
           </div>
 
           {draft && (
@@ -130,31 +132,31 @@ export default function ProfilePage() {
                 <button type="submit" className={btn}>
                   Save profile
                 </button>
-                <p aria-live="polite" className="text-sm font-medium text-leaf-700">
+                <p aria-live="polite" className="text-meta font-medium text-leaf-700">
                   {saved}
                 </p>
               </div>
             </form>
           )}
 
-          {error && (
-            <p role="alert" className="rounded-xl bg-chilli-50 px-3.5 py-2.5 text-sm font-medium text-chilli-700">
-              {error}
-            </p>
-          )}
+          {error && <InlineAlert tone="error">{error}</InlineAlert>}
         </section>
 
-        <div className="flex flex-col gap-6">
-          <section className="flex flex-col gap-3 rounded-2xl border border-line-200 bg-white p-5 sm:p-6">
+        <div className="flex flex-col gap-6 lg:col-span-5">
+          <section id="orders" className={`${card} flex scroll-mt-[calc(var(--spacing-header)+1rem)] flex-col gap-3 p-5 sm:p-6`}>
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-lg font-bold tracking-[-0.015em] text-ink-900">Recent orders</h2>
-              {orders.length > 0 && <span className="text-xs font-medium tabular-nums text-ink-600">{orders.length} total</span>}
+              <h2 className="text-subhead font-bold text-ink-900">Recent orders</h2>
+              {orders.length > 0 && <span className="text-meta font-medium tabular-nums text-ink-600">{orders.length} total</span>}
             </div>
             {orders.length === 0 ? (
-              <p className="text-sm text-ink-600">
-                No orders placed yet.{" "}
-                <Link href="/" className="font-semibold text-brand-600 hover:underline">
-                  Start an order with Genie
+              <p className="text-meta text-ink-600">
+                No orders yet.{" "}
+                <Link href="/restaurants" className="font-semibold text-brand-600 hover:underline">
+                  Browse restaurants
+                </Link>{" "}
+                or{" "}
+                <Link href="/genie" className="font-semibold text-brand-600 hover:underline">
+                  order with Genie
                 </Link>
                 .
               </p>
@@ -164,13 +166,13 @@ export default function ProfilePage() {
                   <li key={o.id} className="py-3 first:pt-1 last:pb-0">
                     <Link href={`/orders/${o.id}`} className="group flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="truncate font-semibold text-ink-900 group-hover:text-brand-600">{o.restaurant.name}</p>
-                        <p className="text-xs text-ink-600 tabular-nums">
+                        <p className="truncate text-body font-semibold text-ink-900 group-hover:text-brand-600">{o.restaurant.name}</p>
+                        <p className="text-meta text-ink-600 tabular-nums">
                           {statusLabel(o.status)} ·{" "}
                           {new Date(o.placed_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
                         </p>
                       </div>
-                      <span className="shrink-0 rounded-full bg-surface-100 px-3 py-1 text-sm font-bold tabular-nums text-ink-900 group-hover:bg-ink-900 group-hover:text-white">
+                      <span className="shrink-0 rounded-full bg-surface-100 px-3 py-1 text-meta font-bold tabular-nums text-ink-900 group-hover:bg-ink-900 group-hover:text-white">
                         {rupees(o.total_inr)}
                       </span>
                     </Link>
@@ -180,10 +182,10 @@ export default function ProfilePage() {
             )}
           </section>
 
-          <section className="flex flex-col gap-4 rounded-2xl border border-line-200 bg-white p-5 sm:p-6">
+          <section className={`${card} flex flex-col gap-4 p-5 sm:p-6`}>
             <div>
-              <h2 className="text-lg font-bold tracking-[-0.015em] text-ink-900">Use Twiggy from Claude, Cursor or Inspector</h2>
-              <p className="mt-1 text-sm leading-relaxed text-ink-600">
+              <h2 className="text-subhead font-bold text-ink-900">Use Twiggy from Claude, Cursor or Inspector</h2>
+              <p className="mt-1 text-meta text-ink-600">
                 An MCP token lets an AI app search, fill your cart and order as you, with the same allergy and diet checks. It stays
                 valid until you revoke it.
               </p>
@@ -192,21 +194,21 @@ export default function ProfilePage() {
               Create MCP token
             </button>
             {fresh && (
-              <div className="flex flex-col gap-4 rounded-2xl border border-line-200 bg-surface-50 p-4">
+              <div className="flex flex-col gap-4 rounded-card border border-line-200 bg-surface-50 p-4">
                 <Copyable label="Your new token (shown only once)" text={fresh} />
                 <Setup token={fresh} />
               </div>
             )}
             {tokens.length > 0 && (
               <div className="border-t border-line-200 pt-3">
-                <h3 className="text-sm font-semibold text-ink-900">Tokens made in this browser</h3>
+                <h3 className="text-meta font-semibold text-ink-900">Tokens made in this browser</h3>
                 <ul className="mt-2 divide-y divide-line-200">
                   {tokens.map((t) => (
                     <li key={t.id} className="flex items-center justify-between gap-3 py-2.5">
-                      <span className="text-xs tabular-nums text-ink-600">
+                      <span className="text-meta tabular-nums text-ink-600">
                         Created {new Date(t.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
                       </span>
-                      <button type="button" className={`${btnQuiet} min-h-9 px-3.5 text-xs`} onClick={() => revoke(t.id)}>
+                      <button type="button" className={`${btnQuiet} min-h-9 px-3.5 text-meta`} onClick={() => revoke(t.id)}>
                         Revoke token
                       </button>
                     </li>

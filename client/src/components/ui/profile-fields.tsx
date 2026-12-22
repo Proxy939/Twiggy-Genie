@@ -1,5 +1,5 @@
 "use client";
-import { field } from "@/components/ui/nav";
+import { field } from "@/components/ui/styles";
 import { ALLERGENS, CITIES, DIETS, allergenLabel } from "@/lib/utils/format";
 import type { Profile } from "@/types/api";
 
@@ -11,7 +11,7 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
   return (
     <>
       <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold text-ink-900">Name</span>
+        <span className="text-meta font-semibold text-ink-900">Name</span>
         <input
           className={field}
           placeholder="Your name"
@@ -23,7 +23,7 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold text-ink-900">City</span>
+          <span className="text-meta font-semibold text-ink-900">City</span>
           <select className={field} value={value.city} onChange={(e) => set({ city: e.target.value })}>
             {CITIES.map((c) => (
               <option key={c}>{c}</option>
@@ -31,7 +31,7 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
           </select>
         </label>
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold text-ink-900">Diet</span>
+          <span className="text-meta font-semibold text-ink-900">Diet</span>
           <select className={field} value={value.diet} onChange={(e) => set({ diet: e.target.value })}>
             {DIETS.map(([v, l]) => (
               <option key={v} value={v}>
@@ -43,7 +43,7 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
       </div>
 
       <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold text-ink-900">Delivery address</span>
+        <span className="text-meta font-semibold text-ink-900">Delivery address</span>
         <input
           className={field}
           placeholder="Flat, street, landmark"
@@ -51,17 +51,17 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
           onChange={(e) => set({ address_text: e.target.value })}
           autoComplete="street-address"
         />
-        <span className="text-xs text-ink-600">Delivery times are measured from the city centre.</span>
+        <span className="text-meta text-ink-600">Delivery times are measured from the city centre.</span>
       </label>
 
       <fieldset className="flex flex-col gap-1.5">
-        <legend className="text-sm font-semibold text-ink-900">Allergies</legend>
-        <p className="text-xs text-ink-600">Dishes with these never reach your cart.</p>
+        <legend className="text-meta font-semibold text-ink-900">Allergies</legend>
+        <p className="text-meta text-ink-600">Dishes with these never reach your cart.</p>
         <div className="mt-1 flex flex-wrap gap-2">
           {ALLERGENS.map((a) => (
             <label
               key={a}
-              className="flex min-h-9 cursor-pointer items-center gap-2 rounded-full bg-surface-100 px-3.5 text-sm font-semibold text-ink-900 transition-colors hover:bg-line-200 has-checked:bg-ink-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-ink-900 has-focus-visible:outline-offset-2"
+              className="flex min-h-9 cursor-pointer items-center gap-2 rounded-full bg-surface-100 px-3.5 text-meta font-semibold text-ink-900 transition-colors hover:bg-line-200 has-checked:bg-ink-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-ink-900 has-focus-visible:outline-offset-2"
             >
               <input
                 type="checkbox"
@@ -78,7 +78,7 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
       </fieldset>
 
       <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold text-ink-900">Usual budget per order (₹, optional)</span>
+        <span className="text-meta font-semibold text-ink-900">Usual budget per order (₹, optional)</span>
         <input
           className={field}
           type="number"

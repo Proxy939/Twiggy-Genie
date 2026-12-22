@@ -120,17 +120,84 @@ export const SendIcon = (p: Props) => (
   </svg>
 );
 
-/** Standard Indian food-ordering veg / egg / non-veg dietary square dot mark. */
+export const XIcon = (p: Props) => (
+  <svg {...base} {...p}>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </svg>
+);
+
+export const ChevronRightIcon = (p: Props) => (
+  <svg {...base} {...p}>
+    <path d="m9 6 6 6-6 6" />
+  </svg>
+);
+
+export const UserIcon = (p: Props) => (
+  <svg {...base} {...p}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+  </svg>
+);
+
+export const TrashIcon = (p: Props) => (
+  <svg {...base} {...p}>
+    <path d="M4 7h16M10 11v6M14 11v6" />
+    <path d="M6 7l1 13h10l1-13M9 7V4h6v3" />
+  </svg>
+);
+
+export const SlidersIcon = (p: Props) => (
+  <svg {...base} {...p}>
+    <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+    <circle cx="16" cy="7" r="2" />
+    <circle cx="8" cy="17" r="2" />
+  </svg>
+);
+
+export const ArrowRightIcon = (p: Props) => (
+  <svg {...base} {...p}>
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </svg>
+);
+
+export const FlameIcon = (p: Props) => (
+  <svg {...base} {...p}>
+    <path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-1.5-2-1.5-3C7.5 10 6 12.5 6 15a6 6 0 0 0 6 6Z" />
+  </svg>
+);
+
+export const InfoIcon = (p: Props) => (
+  <svg {...base} {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5M12 8h.01" />
+  </svg>
+);
+
+export const WalletIcon = (p: Props) => (
+  <svg {...base} {...p}>
+    <path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Z" />
+    <path d="M4 7l11-3v3M16 13.5h.01" />
+  </svg>
+);
+
+/** Indian veg / egg / non-veg mark: dot for veg and egg, triangle for non-veg. */
 export function DietMark({ type }: { type: string }) {
-  const color = type === "veg" ? "border-leaf-700 text-leaf-700" : type === "egg" ? "border-amber-600 text-amber-600" : "border-chilli-700 text-chilli-700";
+  const color = type === "veg" ? "text-leaf-700" : type === "egg" ? "text-warn-500" : "text-chilli-700";
   const label = type === "veg" ? "Vegetarian" : type === "egg" ? "Contains egg" : "Non-vegetarian";
   return (
     <span
+      role="img"
       title={label}
       aria-label={label}
-      className={`inline-flex size-4 shrink-0 items-center justify-center rounded-[3px] border-[1.5px] ${color}`}
+      className={`inline-flex size-4 shrink-0 items-center justify-center rounded-xs border-[1.5px] border-current ${color}`}
     >
-      <span className="size-1.5 rounded-full bg-current" />
+      {type !== "veg" && type !== "egg" ? (
+        <svg viewBox="0 0 10 10" className="size-2" aria-hidden>
+          <path d="M5 1.2 9 8.8H1Z" fill="currentColor" />
+        </svg>
+      ) : (
+        <span className="size-1.5 rounded-full bg-current" />
+      )}
     </span>
   );
 }

@@ -41,7 +41,7 @@ export function ToolStep({ step, city }: { step: Step; city: string }) {
   const failed = step.state === "output-error" || step.output?.error;
   const done = step.state === "output-available";
   return (
-    <details className="group self-start text-[13px]" data-testid="tool-step">
+    <details className="group self-start text-meta" data-testid="tool-step">
       <summary
         className={`inline-flex cursor-pointer list-none items-center gap-2 rounded-full border px-3 py-1 font-medium transition-colors ${
           failed
@@ -55,7 +55,7 @@ export function ToolStep({ step, city }: { step: Step; city: string }) {
         />
         <span>{step.errorText ? `Failed: ${step.errorText}` : label(step, city)}</span>
       </summary>
-      <pre className="mt-1.5 max-h-48 max-w-full overflow-auto rounded-xl bg-surface-100 p-2.5 text-xs whitespace-pre-wrap text-ink-700">
+      <pre className="mt-1.5 max-h-48 max-w-full overflow-auto rounded-thumb bg-surface-100 p-2.5 text-meta whitespace-pre-wrap text-ink-700">
         {step.name}({JSON.stringify(step.input ?? {}, null, 1)})
       </pre>
     </details>

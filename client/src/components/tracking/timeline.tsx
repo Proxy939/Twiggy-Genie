@@ -13,10 +13,10 @@ const STAGES = [
 
 const RANK: Record<string, number> = { PLACED: 0, ACCEPTED: 0, PREPARING: 1, OUT_FOR_DELIVERY: 2, DELIVERED: 3 };
 
-/** DoorDash-inspired horizontal 4-stage milestone bar shared by chat status cards and the tracking page. */
+/** Horizontal 4-stage milestone bar shared by chat status cards, the home order bar and the tracking page. */
 export function OrderProgressBar({ status }: { status: string }) {
   if (status === "CANCELLED") {
-    return <p className="rounded-xl bg-chilli-50 px-3 py-2 text-sm font-medium text-chilli-700">This order was cancelled.</p>;
+    return <p className="rounded-thumb bg-chilli-50 px-3 py-2 text-meta font-medium text-chilli-700">This order was cancelled.</p>;
   }
   const active = RANK[status] ?? 0;
   return (
@@ -69,11 +69,11 @@ export function Timeline({ order }: { order: Order }) {
               {!isLast && <span aria-hidden className={`mt-1 w-0.5 flex-1 ${s.reached ? "bg-ink-900" : "bg-line-200"}`} />}
             </div>
             <div className="min-w-0 pb-1">
-              <p className={`text-[15px] ${isCurrent ? "font-bold text-ink-900" : s.reached ? "font-semibold text-ink-900" : "text-ink-500"}`}>
+              <p className={`text-body ${isCurrent ? "font-bold text-ink-900" : s.reached ? "font-semibold text-ink-900" : "text-ink-500"}`}>
                 {statusLabel(s.status)}
                 {!s.reached && <span className="sr-only"> (not yet)</span>}
               </p>
-              <p className="text-sm tabular-nums text-ink-600">{s.reached ? time(s.at) : `Expected about ${time(s.at)}`}</p>
+              <p className="text-meta tabular-nums text-ink-600">{s.reached ? time(s.at) : `Expected about ${time(s.at)}`}</p>
             </div>
           </li>
         );

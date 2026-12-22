@@ -52,7 +52,7 @@ export function MicButton({ onText, disabled }: { onText: (text: string) => void
         onClick={() => (recording ? rec.current?.stop() : start())}
         disabled={disabled || state === "working"}
         aria-pressed={recording}
-        className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-surface-100 px-3.5 text-sm font-semibold text-ink-900 transition-colors hover:bg-line-200 disabled:opacity-50 aria-pressed:bg-brand-50 aria-pressed:text-brand-700"
+        className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-surface-100 px-3.5 text-meta font-semibold text-ink-900 transition-colors hover:bg-line-200 disabled:opacity-50 aria-pressed:bg-brand-50 aria-pressed:text-brand-700"
       >
         <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <rect x="9" y="3" width="6" height="11" rx="3" />
@@ -61,7 +61,7 @@ export function MicButton({ onText, disabled }: { onText: (text: string) => void
         <span className="sr-only sm:not-sr-only">{recording ? "Stop" : state === "working" ? "Listening…" : "Speak"}</span>
       </button>
       {error && (
-        <p role="alert" className="basis-full px-2 text-xs font-medium text-chilli-700">
+        <p role="alert" className="basis-full px-2 text-meta font-medium text-chilli-700">
           {error}
         </p>
       )}

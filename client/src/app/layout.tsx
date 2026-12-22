@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "@/styles/font.css"; // Instrument Sans, SIL OFL (see styles/OFL.txt)
 import "@/styles/globals.css";
+import { Toaster } from "@/components/ui/toaster";
 
 export const metadata: Metadata = {
   title: "Twiggy Genie",
@@ -12,7 +13,10 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-dvh bg-white font-sans text-ink-900 antialiased">{children}</body>
+      <body className="min-h-dvh bg-white font-sans text-ink-900 antialiased">
+        {children}
+        <Toaster />
+      </body>
     </html>
   );
 }

@@ -12,10 +12,10 @@ export function VoiceToggle({ mode, onChange }: { mode: VoiceMode; onChange: (m:
   return (
     <fieldset className="flex items-center gap-2">
       <legend className="sr-only">Read replies aloud</legend>
-      <span aria-hidden className="hidden text-xs font-medium text-ink-600 sm:inline">
+      <span aria-hidden className="hidden text-meta font-medium text-ink-600 sm:inline">
         Voice
       </span>
-      <div className="flex rounded-full bg-surface-100 p-0.5 text-xs">
+      <div className="flex rounded-full bg-surface-100 p-0.5 text-meta">
         {OPTIONS.map(([value, label, hint]) => (
           <label
             key={value}

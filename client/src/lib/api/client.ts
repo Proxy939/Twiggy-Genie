@@ -6,6 +6,7 @@ import type {
   Me,
   MenuOut,
   Order,
+  Preview,
   ProfileUpdate,
   SearchOut,
   Session,
@@ -75,6 +76,9 @@ export const updateCartQty = (dish_id: string, quantity: number) =>
 export const removeCartItem = (dish_id: string) =>
   apiFetch<Cart>(`/api/cart/items/${encodeURIComponent(dish_id)}`, { method: "DELETE" });
 export const clearCart = () => apiFetch<Cart>("/api/cart", { method: "DELETE" });
+export const previewOrder = () => apiFetch<Preview>("/api/orders/preview", post());
+export const placeOrder = (confirmation_id: string, confirm_high_value = false) =>
+  apiFetch<Order>("/api/orders", post({ confirmation_id, confirm_high_value }));
 export const getOrder = (id: string) => apiFetch<Order>(`/api/orders/${encodeURIComponent(id)}`);
 export const listOrders = () => apiFetch<Order[]>("/api/orders");
 export const cancelOrder = (id: string) => apiFetch<Order>(`/api/orders/${encodeURIComponent(id)}/cancel`, post());
