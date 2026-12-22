@@ -12,15 +12,17 @@ from app.core.exceptions import UnavailableError
 
 
 @lru_cache
-def _models() -> tuple[tuple[str, Model], ...]:
-    builders = {"sarvam": sarvam.chat_model, "gemini": gemini.chat_model}
+def _models(reasoning: bool = True) -> tuple[tuple[str, Model], ...]:
+    # The user's reasoning switch applies to Sarvam; Gemini (fallback) keeps its default.
+    builders = {"sarvam": lambda: sarvam.chat_model(reasoning), "gemini": gemini.chat_model}
     order = [settings.ai_provider, *(name for name in builders if name != settings.ai_provider)]
     return tuple((name, m) for name in order if (m := builders[name]()) is not None)
 
 
-def chat_setup() -> tuple[Model, list]:
-    """(primary model, capabilities). Built once per process so HTTP clients are reused."""
-    models = [m for _, m in _models()]
+def chat_setup(reasoning: bool = True) -> tuple[Model, list]:
+    """(primary model, capabilities). Built once per process and setting, so HTTP clients are
+    reused."""
+    models = [m for _, m in _models(reasoning)]
     if not models:
         raise UnavailableError("Chat is not configured on this server.", "E_AI_NOT_CONFIGURED")
     primary, *rest = models

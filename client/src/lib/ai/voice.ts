@@ -5,7 +5,8 @@ const KEY = "twiggy.voice";
 
 export const loadVoiceMode = (): VoiceMode => {
   const v = typeof window === "undefined" ? null : localStorage.getItem(KEY);
-  return v === "browser" || v === "genie" ? v : "off";
+  // Genie (Sarvam Bulbul) is the default; a saved choice wins.
+  return v === "off" || v === "browser" ? v : "genie";
 };
 export const saveVoiceMode = (m: VoiceMode) => localStorage.setItem(KEY, m);
 

@@ -43,7 +43,7 @@ def stub(monkeypatch, policy):
             yield {0: DeltaToolCall(name=name, json_args=json.dumps(args))}
 
     model = FunctionModel(stream_function=stream)
-    monkeypatch.setattr(providers, "chat_setup", lambda: (model, []))
+    monkeypatch.setattr(providers, "chat_setup", lambda reasoning=True: (model, []))
     return seen
 
 
@@ -279,6 +279,15 @@ def test_chat_is_private_and_needs_login(monkeypatch, api, user):
     body = {"id": chat, "trigger": "submit-message", "messages": [message]}
     assert user().post("/api/chat", json=body).status_code == 404
     assert api.post("/api/chat", json=body).status_code == 401
+
+
+def test_reasoning_switch_reaches_sarvam(monkeypatch):
+    from app.ai.providers import sarvam
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "sarvam_api_key", "test-key")
+    assert "extra_body" not in sarvam.chat_model(True).settings
+    assert sarvam.chat_model(False).settings["extra_body"] == {"reasoning_effort": "none"}
 
 
 @pytest.mark.parametrize(

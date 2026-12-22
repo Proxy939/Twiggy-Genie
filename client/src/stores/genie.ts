@@ -1,6 +1,7 @@
 import { Chat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useSyncExternalStore } from "react";
+import { loadReasoning } from "@/lib/ai/reasoning";
 import { loadVoiceMode, speak } from "@/lib/ai/voice";
 import { API_URL, authHeaders } from "@/lib/api/client";
 import type { Cart, Order } from "@/types/api";
@@ -23,7 +24,11 @@ function build(id: string) {
   localStorage.setItem(CHAT_KEY, id);
   return new Chat<Msg>({
     id,
-    transport: new DefaultChatTransport<Msg>({ api: `${API_URL}/api/chat`, headers: () => authHeaders() }),
+    transport: new DefaultChatTransport<Msg>({
+      api: `${API_URL}/api/chat`,
+      headers: () => authHeaders(),
+      body: () => ({ reasoning: loadReasoning() }),
+    }),
     onData: (part) => {
       if (part.type === "data-cart") setCart(part.data as Cart);
       if (part.type === "data-order") loadCart(); // placing empties the cart

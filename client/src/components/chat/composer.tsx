@@ -3,6 +3,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import { hasPlayedReveal, markPlayedReveal } from "@/components/ui/generate-reveal";
 import { SendIcon, SparkIcon } from "@/components/ui/icons";
 import { MicButton } from "@/components/voice/mic-button";
+import { ReasoningToggle } from "./reasoning-toggle";
 import type { GenerateRun } from "@/lib/transitions/ui-generation.js";
 
 /** Message box with voice input, Send, Stop, and official transitions.dev UI generation reveal. */
@@ -111,7 +112,10 @@ export function Composer({
           </button>
         )}
       </form>
-      <p className="px-4 text-meta text-ink-600">Genie is an AI assistant. It asks before placing an order.</p>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4">
+        <p className="text-meta text-ink-600">Genie is an AI assistant. It asks before placing an order.</p>
+        <ReasoningToggle />
+      </div>
     </div>
   );
 }

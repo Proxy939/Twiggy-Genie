@@ -16,7 +16,8 @@ from app.core.exceptions import UnavailableError
 API = "https://api.sarvam.ai"
 
 
-def chat_model() -> OpenAIChatModel | None:
+def chat_model(reasoning: bool = True) -> OpenAIChatModel | None:
+    """reasoning=False sends reasoning_effort="none" (checked live: 0 reasoning tokens)."""
     if not settings.sarvam_api_key:
         return None
     provider = OpenAICompatibleProvider(
@@ -32,7 +33,12 @@ def chat_model() -> OpenAIChatModel | None:
     return OpenAIChatModel(
         settings.sarvam_model,
         provider=provider,
-        settings=ModelSettings(temperature=0, max_tokens=MAX_TOKENS, timeout=TIMEOUT_SECONDS),
+        settings=ModelSettings(
+            temperature=0,
+            max_tokens=MAX_TOKENS,
+            timeout=TIMEOUT_SECONDS,
+            **({} if reasoning else {"extra_body": {"reasoning_effort": "none"}}),
+        ),
     )
 
 
