@@ -71,3 +71,6 @@ client/playwright-report/
 
 # Local UI/UX reference folder
 /uiux of food app/
+
+# Vercel CLI link and pulled env
+.vercel
