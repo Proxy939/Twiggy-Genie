@@ -140,7 +140,7 @@ export default function OrderPage() {
             title={notFound ? "We couldn't find that order." : "We couldn't load this order."}
             body={notFound ? undefined : error.message}
             action={
-              <Link href="/" className={btnText}>
+              <Link href="/home" className={btnText}>
                 Back to home
               </Link>
             }

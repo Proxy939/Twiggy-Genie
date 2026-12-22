@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 210" width="420" height="210" role="img" aria-label="Twiggy Genie">
+  <defs>
+    <linearGradient id="tg-blue" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#19b8f0"/>
+      <stop offset="100%" stop-color="#0095cc"/>
+    </linearGradient>
+    <linearGradient id="tg-orange" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffaa33"/>
+      <stop offset="100%" stop-color="#f28a19"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Top kicker pill -->
+  <g transform="translate(210 26) rotate(-3)">
+    <rect x="-82" y="-17" width="164" height="28" rx="14" fill="#2b2a27"/>
+    <text x="0" y="2" text-anchor="middle" font-family="Impact, 'Arial Black', 'Segoe UI Black', sans-serif" font-weight="900" font-size="16" letter-spacing="2.2" fill="#f2a516">AI FOOD ORDERING</text>
+  </g>
+
+  <!-- 3D extrusion shadow layer -->
+  <g transform="translate(8 9) rotate(-3 210 115)" fill="#2b2a27" stroke="#2b2a27" stroke-width="18" stroke-linejoin="round" stroke-linecap="round">
+    <text x="210" y="106" text-anchor="middle" font-family="Impact, 'Arial Black', 'Segoe UI Black', sans-serif" font-weight="900" font-size="78" letter-spacing="1.5">TWIGGY</text>
+    <text x="210" y="180" text-anchor="middle" font-family="Impact, 'Arial Black', 'Segoe UI Black', sans-serif" font-weight="900" font-size="78" letter-spacing="3.5">GENIE</text>
+  </g>
+
+  <!-- Dark outline layer -->
+  <g transform="rotate(-3 210 115)" fill="#2b2a27" stroke="#2b2a27" stroke-width="16" stroke-linejoin="round" stroke-linecap="round">
+    <text x="210" y="106" text-anchor="middle" font-family="Impact, 'Arial Black', 'Segoe UI Black', sans-serif" font-weight="900" font-size="78" letter-spacing="1.5">TWIGGY</text>
+    <text x="210" y="180" text-anchor="middle" font-family="Impact, 'Arial Black', 'Segoe UI Black', sans-serif" font-weight="900" font-size="78" letter-spacing="3.5">GENIE</text>
+  </g>
+
+  <!-- Main vibrant fill layer -->
+  <g transform="rotate(-3 210 115)">
+    <text x="210" y="106" text-anchor="middle" font-family="Impact, 'Arial Black', 'Segoe UI Black', sans-serif" font-weight="900" font-size="78" letter-spacing="1.5" fill="url(#tg-blue)">TWIGGY</text>
+    <text x="210" y="180" text-anchor="middle" font-family="Impact, 'Arial Black', 'Segoe UI Black', sans-serif" font-weight="900" font-size="78" letter-spacing="3.5" fill="url(#tg-orange)">GENIE</text>
+  </g>
+
+  <!-- Genie Spark accents -->
+  <g fill="#ffdf4d" stroke="#2b2a27" stroke-width="4" stroke-linejoin="round">
+    <path d="M56 122 L62 136 L76 142 L62 148 L56 162 L50 148 L36 142 L50 136 Z"/>
+    <path d="M366 44 L370 54 L380 58 L370 62 L366 72 L362 62 L352 58 L362 54 Z"/>
+  </g>
+</svg>

@@ -19,7 +19,7 @@ test("intent #1 from chat to tracking", async ({ page }) => {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await page.waitForURL("**/");
+  await page.waitForURL("**/home");
   await page.goto("/genie");
 
   const composer = page.getByLabel("Message Genie");

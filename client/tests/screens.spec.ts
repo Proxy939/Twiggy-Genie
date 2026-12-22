@@ -45,10 +45,10 @@ test("capture every view at every size", async ({ page }) => {
   await signedIn(page, token);
 
   const views: View[] = [
-    { name: "home", path: "/", prepare: (p) => expect(p.getByRole("heading", { name: "Top rated" })).toBeVisible() },
+    { name: "home", path: "/home", prepare: (p) => expect(p.getByRole("heading", { name: "Top rated" })).toBeVisible() },
     {
       name: "discovery",
-      path: "/",
+      path: "/home",
       prepare: async (p) => {
         await expect(p.getByRole("heading", { name: "Top rated" })).toBeVisible();
         // Cuisine tiles at the top of the view, under the sticky header, with the first rails below.

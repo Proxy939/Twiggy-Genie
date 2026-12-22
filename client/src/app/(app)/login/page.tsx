@@ -21,7 +21,7 @@ export default function LoginPage() {
     setError("");
     try {
       setToken((await login({ email, password })).token);
-      router.replace("/");
+      router.replace("/home");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign-in failed. Try again.");
       setBusy(false);

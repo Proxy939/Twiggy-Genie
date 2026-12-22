@@ -7,6 +7,7 @@ import { Toaster } from "@/components/ui/toaster";
 export const metadata: Metadata = {
   title: "Twiggy Genie",
   description: "Order food by chatting with Genie or browsing open restaurants in your city.",
+  icons: [{ url: "/landing/images/favicon.svg", type: "image/svg+xml" }],
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 

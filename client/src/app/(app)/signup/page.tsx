@@ -30,7 +30,7 @@ export default function SignupPage() {
     setError("");
     try {
       setToken((await signup({ email, password, ...toPayload(profile) })).token);
-      router.replace("/");
+      router.replace("/home");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't create the account. Try again.");
       setBusy(false);

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="16" fill="#c8401e"/>
+  <text x="32" y="45" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="38" fill="#ffffff">T</text>
+  <path d="M49 12 L51.5 17.5 L57 20 L51.5 22.5 L49 28 L46.5 22.5 L41 20 L46.5 17.5 Z" fill="#f2a516"/>
+</svg>

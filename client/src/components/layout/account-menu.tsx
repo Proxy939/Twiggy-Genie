@@ -31,6 +31,7 @@ export function AccountMenu({ me }: { me: Me }) {
   const links: [string, string, string?][] = [
     ["/profile", "Profile"],
     ["/profile#orders", "Orders"],
+    ["/home", "Home", "xl:hidden"],
     ["/restaurants", "Restaurants", "xl:hidden"],
     ["/genie", "Genie", "xl:hidden"],
   ];

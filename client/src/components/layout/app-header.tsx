@@ -14,6 +14,7 @@ import { LocationButton } from "./location-button";
 import { SearchBox } from "./search-box";
 
 const LINKS = [
+  ["/home", "Home"],
   ["/restaurants", "Restaurants"],
   ["/genie", "Genie"],
 ] as const;
