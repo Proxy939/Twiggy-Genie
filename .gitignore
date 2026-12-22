@@ -74,3 +74,8 @@ client/playwright-report/
 
 # Vercel CLI link and pulled env
 .vercel
+.neon
+# Neon CLI tooling (local only)
+neon.ts
+/package.json
+/package-lock.json
