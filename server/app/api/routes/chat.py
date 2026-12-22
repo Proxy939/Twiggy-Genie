@@ -55,7 +55,7 @@ async def chat(
     try:
         # Extra field from the web client's reasoning switch; Starlette caches the body.
         body = await request.json()
-        model, capabilities = providers.chat_setup(body.get("reasoning") is not False)
+        model, capabilities = providers.chat_setup(body.get("reasoning") is True)  # off by default
         turn = Turn(user_id, session_id, uuid.uuid4(), datetime.now(UTC))
         profile = await get_profile(session, user_id)
         facts = turn_facts(

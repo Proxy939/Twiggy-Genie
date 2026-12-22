@@ -16,7 +16,7 @@ from app.core.exceptions import UnavailableError
 API = "https://api.sarvam.ai"
 
 
-def chat_model(reasoning: bool = True) -> OpenAIChatModel | None:
+def chat_model(reasoning: bool = False) -> OpenAIChatModel | None:
     """reasoning=False sends reasoning_effort="none" (checked live: 0 reasoning tokens)."""
     if not settings.sarvam_api_key:
         return None
@@ -62,6 +62,8 @@ def _raise_for(response: httpx.Response) -> None:
 async def transcribe(audio: bytes, filename: str, content_type: str, language: str | None) -> dict:
     """Saaras speech-to-text. Returns {transcript, language_code}."""
     data = {"model": settings.sarvam_stt_model, "language_code": language or "unknown"}
+    # Browsers send "audio/webm;codecs=opus"; Sarvam accepts only the bare type ("audio/webm").
+    content_type = content_type.split(";")[0].strip() or "application/octet-stream"
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
             response = await client.post(

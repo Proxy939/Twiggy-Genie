@@ -63,7 +63,7 @@ export function GenieChat({ me, variant }: { me: Me | null; variant: keyof typeo
         </div>
       </div>
       {me && (
-        <div className={`border-t border-line-200 bg-white ${l.foot}`}>
+        <div className={l.foot}>
           <div className={l.column}>
             <Composer draft={draft} onDraft={setDraft} onSend={send} onStop={stop} busy={busy} inputRef={input} />
           </div>

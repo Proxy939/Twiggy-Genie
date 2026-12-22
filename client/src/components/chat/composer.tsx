@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { hasPlayedReveal, markPlayedReveal } from "@/components/ui/generate-reveal";
 import { SendIcon, SparkIcon } from "@/components/ui/icons";
 import { MicButton } from "@/components/voice/mic-button";
@@ -23,6 +23,7 @@ export function Composer({
   inputRef: RefObject<HTMLInputElement | null>;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
+  const [micError, setMicError] = useState("");
 
   useEffect(() => {
     const box = formRef.current;
@@ -76,7 +77,7 @@ export function Composer({
           e.preventDefault();
           onSend(draft);
         }}
-        className="flex flex-wrap items-center gap-2 rounded-full border-2 border-ink-900 bg-white p-1.5 pl-4 shadow-btn transition-colors focus-within:ring-2 focus-within:ring-sky-500"
+        className="flex items-center gap-2 rounded-full border-2 border-ink-900 bg-white p-1.5 pl-4 shadow-btn transition-colors focus-within:ring-2 focus-within:ring-sky-500"
       >
         <SparkIcon width={17} height={17} className="hidden shrink-0 text-saffron-500 sm:block" />
         <label htmlFor="composer" className="sr-only">
@@ -93,7 +94,7 @@ export function Composer({
           // The form's focus-within border is the focus indicator.
           className="min-h-10 min-w-0 flex-1 bg-transparent text-body text-ink-900 placeholder:text-ink-500 focus-visible:outline-none!"
         />
-        <MicButton onText={onSend} disabled={busy} />
+        <MicButton onText={onSend} onError={setMicError} disabled={busy} />
         {busy ? (
           <button
             type="button"
@@ -112,6 +113,11 @@ export function Composer({
           </button>
         )}
       </form>
+      {micError && (
+        <p role="alert" className="px-4 text-meta font-medium text-chilli-700">
+          {micError}
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2 px-4">
         <p className="text-meta text-ink-600">Genie is an AI assistant. It asks before placing an order.</p>
         <ReasoningToggle />

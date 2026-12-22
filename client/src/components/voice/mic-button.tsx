@@ -5,18 +5,26 @@ import { ApiError, transcribe } from "@/lib/api/client";
 const MAX_MS = 25_000; // the server takes clips under 30 s
 
 /** Voice input: record, send to /api/voice/transcribe, hand the text to `onText`. */
-export function MicButton({ onText, disabled }: { onText: (text: string) => void; disabled?: boolean }) {
+/** Errors go to `onError` ("" clears), so the caller shows them outside the round composer. */
+export function MicButton({
+  onText,
+  onError,
+  disabled,
+}: {
+  onText: (text: string) => void;
+  onError: (message: string) => void;
+  disabled?: boolean;
+}) {
   const [state, setState] = useState<"idle" | "recording" | "working">("idle");
-  const [error, setError] = useState("");
   const rec = useRef<MediaRecorder | null>(null);
 
   async function start() {
-    setError("");
+    onError("");
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      setError("Microphone access was blocked. Allow it in the browser to talk to Genie.");
+      onError("Microphone access was blocked. Allow it in the browser to talk to Genie.");
       return;
     }
     const chunks: Blob[] = [];
@@ -29,9 +37,9 @@ export function MicButton({ onText, disabled }: { onText: (text: string) => void
       try {
         const { transcript } = await transcribe(new Blob(chunks, { type: r.mimeType }));
         if (transcript.trim()) onText(transcript.trim());
-        else setError("Genie didn't catch any words. Try again a little closer to the mic.");
+        else onError("Genie didn't catch any words. Try again a little closer to the mic.");
       } catch (e) {
-        setError(
+        onError(
           e instanceof ApiError && e.code === "E_AI_NOT_CONFIGURED"
             ? "Voice input isn't set up on this server yet. Type your message instead."
             : "Couldn't turn the recording into text. Try again or type your message.",
@@ -46,8 +54,7 @@ export function MicButton({ onText, disabled }: { onText: (text: string) => void
 
   const recording = state === "recording";
   return (
-    <>
-      <button
+    <button
         type="button"
         onClick={() => (recording ? rec.current?.stop() : start())}
         disabled={disabled || state === "working"}
@@ -59,12 +66,6 @@ export function MicButton({ onText, disabled }: { onText: (text: string) => void
           <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
         </svg>
         <span className="sr-only sm:not-sr-only">{recording ? "Stop" : state === "working" ? "Listening…" : "Speak"}</span>
-      </button>
-      {error && (
-        <p role="alert" className="basis-full px-2 text-meta font-medium text-chilli-700">
-          {error}
-        </p>
-      )}
-    </>
+    </button>
   );
 }
