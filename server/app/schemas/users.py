@@ -3,9 +3,15 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
-from app.modules.users.profile import normalize_allergens, normalize_city, normalize_diet
+from app.modules.users.profile import (
+    normalize_allergens,
+    normalize_city,
+    normalize_diet,
+    normalize_phone,
+)
 
 City = Annotated[str, AfterValidator(normalize_city)]
+Phone = Annotated[str, AfterValidator(normalize_phone)]
 Diet = Annotated[str, AfterValidator(normalize_diet)]
 Allergens = Annotated[list[str], AfterValidator(normalize_allergens)]
 BudgetInr = Annotated[int, Field(ge=1, le=50000)]
@@ -16,6 +22,7 @@ class ProfileUpdate(BaseModel):
 
     name: str | None = Field(default=None, max_length=120)
     address_text: str | None = Field(default=None, max_length=500)
+    phone: Phone | None = Field(default=None, description="Indian mobile; null clears it.")
     city: City | None = None
     lat: float | None = Field(default=None, ge=-90, le=90)
     lng: float | None = Field(default=None, ge=-180, le=180)
@@ -37,6 +44,7 @@ class ProfileOut(BaseModel):
 
     name: str | None
     address_text: str | None
+    phone: str | None
     city: str
     lat: float | None
     lng: float | None

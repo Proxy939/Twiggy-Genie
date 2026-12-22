@@ -17,6 +17,7 @@ export default function SignupPage() {
   const [profile, setProfile] = useState<ProfileDraft>({
     name: "",
     address_text: "",
+    phone: "",
     city: "Bengaluru",
     diet: "veg",
     allergens: [],

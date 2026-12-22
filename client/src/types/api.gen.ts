@@ -455,6 +455,8 @@ export interface components {
             lat: number;
             /** Lng */
             lng: number;
+            /** Phone */
+            phone?: string | null;
         };
         /** Body_transcribe_api_voice_transcribe_post */
         Body_transcribe_api_voice_transcribe_post: {
@@ -759,6 +761,8 @@ export interface components {
             lng: number | null;
             /** Name */
             name: string | null;
+            /** Phone */
+            phone: string | null;
         };
         /**
          * ProfileUpdate
@@ -781,11 +785,58 @@ export interface components {
             lng?: number | null;
             /** Name */
             name?: string | null;
+            /**
+             * Phone
+             * @description Indian mobile; null clears it.
+             */
+            phone?: string | null;
         };
         /** QuantityIn */
         QuantityIn: {
             /** Quantity */
             quantity: number;
+        };
+        /** Recommendation */
+        Recommendation: {
+            /** Allergens */
+            allergens: string[];
+            /** Cuisine */
+            cuisine: string;
+            /**
+             * Eta Minutes
+             * @description Prep time plus travel time to your location.
+             */
+            eta_minutes: number;
+            /** Id */
+            id: string;
+            /** Jain Friendly */
+            jain_friendly: boolean;
+            /** Name */
+            name: string;
+            /** Prep Minutes */
+            prep_minutes: number;
+            /**
+             * Price
+             * @description Price in whole rupees (dataset field name).
+             */
+            price: number;
+            /** Rating */
+            rating: number;
+            /**
+             * Reason
+             * @description Short factual reason built from the fields above.
+             */
+            reason: string;
+            /** Restaurant Id */
+            restaurant_id: string;
+            /** Restaurant Name */
+            restaurant_name: string;
+            /** Restaurant Rating */
+            restaurant_rating: number;
+            /** Spice Level */
+            spice_level: number;
+            /** Veg Type */
+            veg_type: string;
         };
         /** RestaurantOut */
         RestaurantOut: {
@@ -828,6 +879,12 @@ export interface components {
         /** SearchOut */
         SearchOut: {
             /**
+             * Alternatives
+             * @description Up to 4 more picks, from other restaurants where possible, varied in price and spice.
+             * @default []
+             */
+            alternatives: components["schemas"]["Recommendation"][];
+            /**
              * Did You Mean
              * @description Closest real restaurant names when the query matched nothing.
              * @default []
@@ -846,6 +903,8 @@ export interface components {
              * @description IST meal slot used to rank dishes, when ranking is on.
              */
             time_of_day?: string | null;
+            /** @description Best dish for this user and query: relevance, ratings, ETA, budget fit and past orders. Same diet, allergen, city and open rules as results. */
+            top_pick?: components["schemas"]["Recommendation"] | null;
         };
         /** SearchResult */
         SearchResult: {
@@ -907,6 +966,8 @@ export interface components {
             name?: string | null;
             /** Password */
             password: string;
+            /** Phone */
+            phone?: string | null;
         };
         /** TimelineStep */
         TimelineStep: {

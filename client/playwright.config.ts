@@ -12,7 +12,7 @@ export default defineConfig({
       cwd: "../server",
       url: "http://localhost:8000/api/health",
       reuseExistingServer: true,
-      env: { SIM_SPEED: "30" },
+      env: { SIM_SPEED: "30", SARVAM_API_KEY: "", GEMINI_API_KEY: "" },
     },
     { command: "npx next start -p 3000", url: "http://localhost:3000", reuseExistingServer: true },
   ],

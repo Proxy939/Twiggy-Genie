@@ -1,4 +1,14 @@
-from sqlalchemy import CheckConstraint, Enum, ForeignKey, Index, SmallInteger, String, Text, text
+from sqlalchemy import (
+    REAL,
+    CheckConstraint,
+    Enum,
+    ForeignKey,
+    Index,
+    SmallInteger,
+    String,
+    Text,
+    text,
+)
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, synonym
 
@@ -61,3 +71,5 @@ class Dish(Base):
     price = synonym("price_inr")  # the dataset's name, used in API output
     prep_minutes: Mapped[int] = mapped_column(SmallInteger)
     rating: Mapped[float]
+    # 768-d unit vector from Sarvam embeddinggemma-2; deferred so menus and carts never load it.
+    embedding: Mapped[list[float] | None] = mapped_column(ARRAY(REAL), deferred=True)

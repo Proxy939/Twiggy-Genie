@@ -111,6 +111,16 @@ def test_order_flow_replay_track_cancel(user):
     assert code(forged) == "E_CONFIRMATION_INVALID"
 
 
+def test_phone_is_snapshotted_onto_preview_and_order(user):
+    client = user(diet="veg")
+    assert client.put("/api/me/profile", json={"phone": "9876543210"}).is_success
+    order = ordered(client)
+    assert order["delivery_address"]["phone"] == "+919876543210"
+    client.post("/api/cart/items", json={"dish_id": "D0001"})
+    preview = client.post("/api/orders/preview").json()
+    assert preview["delivery_address"]["phone"] == "+919876543210"
+
+
 def test_cart_changed_between_preview_and_place(user):
     client = user(diet="veg")
     client.post("/api/cart/items", json={"dish_id": "D0001"})

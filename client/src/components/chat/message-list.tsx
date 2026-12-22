@@ -7,7 +7,8 @@ import { SparkIcon, VolumeIcon } from "@/components/ui/icons";
 import { btn } from "@/components/ui/styles";
 import { loadVoiceMode, speak } from "@/lib/ai/voice";
 import { textOf, type Msg } from "@/stores/genie";
-import type { Preview } from "@/types/api";
+import type { Preview, SearchOut } from "@/types/api";
+import { RecCards } from "./rec-cards";
 import { ToolStep } from "./tool-step";
 
 /** Server errors arrive as the JSON body text. */
@@ -69,6 +70,8 @@ export function MessageList({
   // Only the newest summary, in the newest reply, gets live buttons.
   const last = messages.at(-1);
   const lastPreview = last?.role === "assistant" ? last.parts.findLast((p) => p.type === "tool-preview_order") : undefined;
+  // Only the newest placed-order card shows the map, so long chats keep few WebGL contexts.
+  const lastOrder = messages.flatMap((m) => m.parts).findLast((p) => p.type === "data-order");
   const err = error && errorOf(error);
 
   return (
@@ -96,6 +99,11 @@ export function MessageList({
                     step={{ name: getToolName(p), state: p.state, input: p.input, output: p.output, errorText: p.errorText }}
                   />
                 );
+                if (p.type === "tool-search_restaurants" && p.state === "output-available") {
+                  const found = p.output as (SearchOut & { error?: unknown }) | undefined;
+                  if (!found || found.error || !found.top_pick) return step;
+                  return [step, <RecCards key={`${p.toolCallId}-recs`} top={found.top_pick} alternatives={found.alternatives ?? []} />];
+                }
                 const out = p.output as (Preview & { error?: unknown }) | undefined;
                 if (p.type !== "tool-preview_order" || p.state !== "output-available" || !out || out.error) return step;
                 return [
@@ -104,12 +112,12 @@ export function MessageList({
                     key={`${p.toolCallId}-card`}
                     preview={out}
                     active={p === lastPreview && !busy}
-                    onConfirm={() => onSend("yes")}
+                    onConfirm={() => onSend("Place the order")}
                     onEdit={onEdit}
                   />,
                 ];
               }
-              if (p.type === "data-order") return <OrderStatus key={i} order={p.data} />;
+              if (p.type === "data-order") return <OrderStatus key={i} order={p.data} showMap={p === lastOrder} />;
               return null;
             })}
             {!(m === last && busy) && textOf(m) && <SpeakerButton text={textOf(m)} />}

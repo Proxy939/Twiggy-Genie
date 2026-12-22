@@ -3,7 +3,7 @@ import { field } from "@/components/ui/styles";
 import { ALLERGENS, CITIES, DIETS, allergenLabel } from "@/lib/utils/format";
 import type { Profile } from "@/types/api";
 
-export type ProfileDraft = Pick<Profile, "name" | "address_text" | "city" | "diet" | "allergens" | "default_budget_inr">;
+export type ProfileDraft = Pick<Profile, "name" | "address_text" | "phone" | "city" | "diet" | "allergens" | "default_budget_inr">;
 
 /** Profile inputs shared by signup and the profile page. Genie and search read these on the server. */
 export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChange: (v: ProfileDraft) => void }) {
@@ -54,6 +54,20 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
         <span className="text-meta text-ink-600">Delivery times are measured from the city centre.</span>
       </label>
 
+      <label className="flex flex-col gap-1.5">
+        <span className="text-meta font-semibold text-ink-900">Phone (optional)</span>
+        <input
+          className={field}
+          type="tel"
+          inputMode="tel"
+          placeholder="98765 43210"
+          value={value.phone ?? ""}
+          onChange={(e) => set({ phone: e.target.value })}
+          autoComplete="tel"
+        />
+        <span className="text-meta text-ink-600">Indian mobile number, for the delivery partner.</span>
+      </label>
+
       <fieldset className="flex flex-col gap-1.5">
         <legend className="text-meta font-semibold text-ink-900">Allergies</legend>
         <p className="text-meta text-ink-600">Dishes with these never reach your cart.</p>
@@ -101,5 +115,6 @@ export const toPayload = (v: ProfileDraft) => ({
   allergens: v.allergens,
   ...(v.name ? { name: v.name } : {}),
   ...(v.address_text ? { address_text: v.address_text } : {}),
+  ...(v.phone ? { phone: v.phone } : {}),
   ...(v.default_budget_inr ? { default_budget_inr: v.default_budget_inr } : {}),
 });

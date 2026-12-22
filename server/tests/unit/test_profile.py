@@ -1,7 +1,12 @@
 import pytest
 
 from app.core.config import Settings
-from app.modules.users.profile import normalize_allergens, normalize_city, normalize_diet
+from app.modules.users.profile import (
+    normalize_allergens,
+    normalize_city,
+    normalize_diet,
+    normalize_phone,
+)
 
 
 def test_allergen_synonyms_map_and_unknown_values_fail():
@@ -21,6 +26,14 @@ def test_diet_and_city():
     assert normalize_city("bengaluru") == "Bengaluru"
     with pytest.raises(ValueError):
         normalize_diet("pescatarian")
+
+
+def test_phone_normalises_indian_mobiles_only():
+    for raw in ("9876543210", "+91 98765-43210", "09876543210", "919876543210"):
+        assert normalize_phone(raw) == "+919876543210", raw
+    for bad in ("12345", "5876543210", "+1 9876543210"):
+        with pytest.raises(ValueError, match="Indian mobile"):
+            normalize_phone(bad)
 
 
 def test_database_url_handling():

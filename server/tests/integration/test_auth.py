@@ -75,6 +75,18 @@ def test_profile_update_validates_and_clears_old_coordinates(api):
     assert bad.status_code == 422
 
 
+def test_phone_is_optional_validated_and_clearable(api):
+    _, session = _signup(api, phone="+91 98765-43210")
+    headers = _auth(session["token"])
+    assert api.get("/api/me", headers=headers).json()["profile"]["phone"] == "+919876543210"
+    bad = api.put("/api/me/profile", headers=headers, json={"phone": "12345"})
+    assert (bad.status_code, bad.json()["error"]["code"]) == (422, "E_VALIDATION")
+    cleared = api.put("/api/me/profile", headers=headers, json={"phone": None})
+    assert cleared.json()["profile"]["phone"] is None
+    _, no_phone = _signup(api)
+    assert api.get("/api/me", headers=_auth(no_phone["token"])).json()["profile"]["phone"] is None
+
+
 def test_mcp_token_create_and_revoke_is_owner_only(api, base_url):
     _, alice = _signup(api)
     _, bob = _signup(api)

@@ -42,7 +42,7 @@ export const text = (id: string, t: string) => [
 
 /**
  * Stubs /api/chat with an AI SDK UI message stream whose cart, preview and order are real REST calls:
- * any message searches, adds the first match and previews; "yes" places the order.
+ * any message searches, adds the first match and previews; "yes", "place the order" or "order it" places it.
  */
 export async function stubChat(page: Page, token: string) {
   let confirmationId = "";
@@ -50,7 +50,7 @@ export async function stubChat(page: Page, token: string) {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     const body = route.request().postDataJSON();
     const said = body.messages.at(-1).parts.find((p: { type: string }) => p.type === "text").text;
-    if (said === "yes") {
+    if (/^(yes|place the order|order it)\b/i.test(said)) {
       const order = await rest("/api/orders", token, { confirmation_id: confirmationId });
       return fulfillStream(route, [
         ...tool("c4", "place_order", { confirmation_id: confirmationId }, order),
@@ -71,6 +71,49 @@ export async function stubChat(page: Page, token: string) {
       ...tool("c3", "preview_order", {}, preview),
       ...text("t1", `I added ${dish.name}. Total ₹${preview.total_inr}, about ${preview.eta_minutes} min. Shall I place it?`),
     ]);
+  });
+}
+
+/** Places one order for the first allowed dish of the first restaurant, through REST. */
+export async function placeOrder(token: string) {
+  const r = (await rest("/api/restaurants?limit=1", token)).results[0];
+  const dish = (await rest(`/api/restaurants/${r.id}/menu`, token)).dishes.find((d: { allowed_for_you: boolean }) => d.allowed_for_you);
+  await rest("/api/cart/items", token, { dish_id: dish.id, quantity: 1, replace_cart: true });
+  const preview = await rest("/api/orders/preview", token, {});
+  return rest("/api/orders", token, { confirmation_id: preview.confirmation_id });
+}
+
+type Step = { status: string; reached: boolean; at: string };
+/**
+ * A copy of a real order moved to `status`: OUT_FOR_DELIVERY left 60 s ago and is due in 60 s,
+ * or DELIVERED 10 s ago. Earlier steps are reached a minute apart.
+ */
+export function craftOrder<T extends { status: string; timeline: Step[] }>(order: T, status: "OUT_FOR_DELIVERY" | "DELIVERED"): T {
+  const now = Date.now();
+  const t = order.timeline.findIndex((s) => s.status === status);
+  const at = (ms: number) => new Date(now + ms).toISOString();
+  const timeline = order.timeline.map((s, i) => ({
+    ...s,
+    reached: i <= t,
+    at: i < t ? at(-(t - i + 1) * 60_000) : i === t ? at(status === "DELIVERED" ? -10_000 : -60_000) : at((i - t) * 60_000),
+  }));
+  return { ...order, status, timeline, cancellable: false, eta_remaining_minutes: status === "DELIVERED" ? 0 : 1 };
+}
+
+/** Serves `order` for GET /api/orders/<id> and its SSE stream, instead of the real server. */
+export async function stubOrder(page: Page, order: { id: string }) {
+  await page.unroute(`${API}/api/orders/${order.id}**`);
+  await page.route(`${API}/api/orders/${order.id}**`, (route) => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({
+        status: 204,
+        headers: { ...cors, "access-control-allow-methods": "GET", "access-control-allow-headers": "authorization, content-type, accept" },
+      });
+    const events = route.request().url().endsWith("/events");
+    return route.fulfill({
+      status: 200,
+      headers: { ...cors, "content-type": events ? "text/event-stream" : "application/json" },
+      body: events ? `event: order\ndata: ${JSON.stringify(order)}\n\n` : JSON.stringify(order),
+    });
   });
 }
 

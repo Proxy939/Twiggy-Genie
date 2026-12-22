@@ -18,6 +18,7 @@ export type Preview = S["PreviewOut"];
 export type Order = S["OrderOut"];
 export type SearchOut = S["SearchOut"];
 export type SearchResult = S["SearchResult"];
+export type Recommendation = S["Recommendation"];
 export type MenuOut = S["MenuOut"];
 export type MenuDish = S["MenuDish"];
 export type Transcript = S["TranscriptOut"];

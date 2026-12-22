@@ -219,6 +219,17 @@
             },
             "lng": {
               "type": "number"
+            },
+            "phone": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
             }
           },
           "required": [
@@ -572,6 +583,17 @@
             },
             "lng": {
               "type": "number"
+            },
+            "phone": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
             }
           },
           "required": [
@@ -750,6 +772,17 @@
             },
             "lng": {
               "type": "number"
+            },
+            "phone": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
             }
           },
           "required": [
@@ -1059,6 +1092,80 @@
           "title": "DishOut",
           "type": "object"
         },
+        "Recommendation": {
+          "properties": {
+            "allergens": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "cuisine": {
+              "type": "string"
+            },
+            "eta_minutes": {
+              "description": "Prep time plus travel time to your location.",
+              "type": "integer"
+            },
+            "id": {
+              "type": "string"
+            },
+            "jain_friendly": {
+              "type": "boolean"
+            },
+            "name": {
+              "type": "string"
+            },
+            "prep_minutes": {
+              "type": "integer"
+            },
+            "price": {
+              "description": "Price in whole rupees (dataset field name).",
+              "type": "integer"
+            },
+            "rating": {
+              "type": "number"
+            },
+            "reason": {
+              "description": "Short factual reason built from the fields above.",
+              "type": "string"
+            },
+            "restaurant_id": {
+              "type": "string"
+            },
+            "restaurant_name": {
+              "type": "string"
+            },
+            "restaurant_rating": {
+              "type": "number"
+            },
+            "spice_level": {
+              "type": "integer"
+            },
+            "veg_type": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "veg_type",
+            "jain_friendly",
+            "spice_level",
+            "allergens",
+            "price",
+            "prep_minutes",
+            "rating",
+            "eta_minutes",
+            "restaurant_id",
+            "restaurant_name",
+            "cuisine",
+            "restaurant_rating",
+            "reason"
+          ],
+          "title": "Recommendation",
+          "type": "object"
+        },
         "RestaurantRef": {
           "properties": {
             "city": {
@@ -1147,6 +1254,14 @@
         }
       },
       "properties": {
+        "alternatives": {
+          "default": [],
+          "description": "Up to 4 more picks, from other restaurants where possible, varied in price and spice.",
+          "items": {
+            "$ref": "#/$defs/Recommendation"
+          },
+          "type": "array"
+        },
         "did_you_mean": {
           "default": [],
           "description": "Closest real restaurant names when the query matched nothing.",
@@ -1187,6 +1302,18 @@
           ],
           "default": null,
           "description": "IST meal slot used to rank dishes, when ranking is on."
+        },
+        "top_pick": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Recommendation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Best dish for this user and query: relevance, ratings, ETA, budget fit and past orders. Same diet, allergen, city and open rules as results."
         }
       },
       "required": [
@@ -1238,6 +1365,17 @@
             },
             "lng": {
               "type": "number"
+            },
+            "phone": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
             }
           },
           "required": [

@@ -59,7 +59,13 @@ async def preview_order(
 
 def _address(profile) -> Address:
     lat, lng = user_location(profile)
-    return Address(address_text=profile.address_text, city=profile.city, lat=lat, lng=lng)
+    return Address(
+        address_text=profile.address_text,
+        city=profile.city,
+        lat=lat,
+        lng=lng,
+        phone=profile.phone,
+    )
 
 
 async def place_order(

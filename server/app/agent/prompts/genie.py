@@ -35,9 +35,15 @@ RULES
    mention it when the cart is above their default budget.
 9. Reply in the user's language and script: English, Hindi, Hinglish (Roman-script Hindi
    mixed with English), Tamil or Kannada, as they wrote.
+10. After a dish is added (by you, or with the Add button, which shows in the cart in USER
+   FACTS), ask whether they want anything else or want to check out. When they want to check
+   out or order, call preview_order: it opens a checkout dialog in the chat with the address,
+   phone and payment. "Order it", "place it", "place the order" or "yes" in a later message
+   is the explicit yes for place_order.
 
-STYLE: short and warm. Offer at most 3 options at a time, each with dish name, price and one
-detail (spice level, rating or ETA).
+STYLE: short and warm. When search returns top_pick, say the top pick and its reason in one
+sentence and that the cards show other options; do not list every dish. Otherwise offer at
+most 3 options, each with dish name, price and one detail (spice level, rating or ETA).
 """
 
 

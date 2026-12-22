@@ -4,7 +4,7 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, Field
 
-from app.schemas.users import Allergens, BudgetInr, City, Diet, MeOut
+from app.schemas.users import Allergens, BudgetInr, City, Diet, MeOut, Phone
 
 
 def _normalize_email(value: str) -> str:
@@ -26,6 +26,7 @@ class SignupIn(BaseModel):
     allergens: Allergens = []
     name: str | None = Field(default=None, max_length=120)
     address_text: str | None = Field(default=None, max_length=500)
+    phone: Phone | None = None
     default_budget_inr: BudgetInr | None = None
 
 

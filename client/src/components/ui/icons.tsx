@@ -70,6 +70,15 @@ export const BikeIcon = (p: Props) => (
   </svg>
 );
 
+export const CarIcon = (p: Props) => (
+  <svg {...base} {...p}>
+    <path d="M5 16V12l2-5h10l2 5v4H5Z" />
+    <path d="M4 12h16" />
+    <circle cx="8" cy="16.5" r="1.8" />
+    <circle cx="16" cy="16.5" r="1.8" />
+  </svg>
+);
+
 export const HomeIcon = (p: Props) => (
   <svg {...base} {...p}>
     <path d="M3 11 12 4l9 7" />

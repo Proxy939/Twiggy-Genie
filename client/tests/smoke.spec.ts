@@ -30,7 +30,7 @@ test("intent #1 from chat to tracking", async ({ page }) => {
   await expect(page.getByTestId("cart").getByText("Total")).toBeVisible();
   await expect(page.getByTestId("cart").locator("li").first()).toContainText("×");
 
-  await page.getByRole("button", { name: "Confirm order" }).click();
+  await page.getByRole("button", { name: "Place order" }).click();
   await expect(page.getByTestId("order-status")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("cart")).toContainText("Empty");
 

@@ -1,5 +1,5 @@
-"""Sarvam AI (primary): chat through its OpenAI-compatible /v2 API, Saaras speech-to-text and
-Bulbul text-to-speech. All Sarvam calls and its key live in this module."""
+"""Sarvam AI (primary): chat through its OpenAI-compatible /v2 API, Saaras speech-to-text,
+Bulbul text-to-speech and embeddinggemma-2 embeddings. All Sarvam calls and its key live here."""
 
 import base64
 
@@ -57,6 +57,26 @@ def _raise_for(response: httpx.Response) -> None:
         "E_VOICE_PROVIDER",
         {"provider_status": response.status_code},
     )
+
+
+async def embed(texts: list[str]) -> tuple[list[list[float]], int]:
+    """embeddinggemma-2 vectors (768-d, unit length) in input order, and the prompt tokens used.
+    Callers add the task prefixes the model expects ("task: search result | query: ...")."""
+    payload = {"model": settings.sarvam_embed_model, "input": texts}
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.post(f"{API}/v2/embeddings", headers=_headers(), json=payload)
+    except httpx.HTTPError:
+        raise UnavailableError("The embedding service is unavailable.", "E_EMBEDDINGS") from None
+    if not response.is_success:  # never echo the provider body
+        raise UnavailableError(
+            "The embedding service is unavailable.",
+            "E_EMBEDDINGS",
+            {"provider_status": response.status_code},
+        )
+    body = response.json()
+    vectors = [d["embedding"] for d in sorted(body["data"], key=lambda d: d["index"])]
+    return vectors, body.get("usage", {}).get("prompt_tokens", 0)
 
 
 async def transcribe(audio: bytes, filename: str, content_type: str, language: str | None) -> dict:

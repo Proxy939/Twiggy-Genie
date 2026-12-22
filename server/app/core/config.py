@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     ai_fallback_on_quota: bool = True
     sarvam_stt_model: str = "saaras:v4"
     sarvam_tts_model: str = "bulbul:v4-flash"
+    sarvam_embed_model: str = "embeddinggemma-2"
 
     # Ordering rules
     delivery_speed_kmh: float = 20

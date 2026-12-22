@@ -17,6 +17,7 @@ const LINKS = [
   ["/home", "Home"],
   ["/restaurants", "Restaurants"],
   ["/genie", "Genie"],
+  ["/orders", "Orders"],
 ] as const;
 
 /** Sticky landing-matched pill navbar over a warm Twiggy orange bar. */

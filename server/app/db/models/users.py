@@ -45,6 +45,7 @@ class UserProfile(Base):
     )
     name: Mapped[str | None] = mapped_column(String(120))
     address_text: Mapped[str | None] = mapped_column(Text)
+    phone: Mapped[str | None] = mapped_column(String(13))  # +91XXXXXXXXXX, optional
     city: Mapped[str] = mapped_column(String(32))
     lat: Mapped[float | None]
     lng: Mapped[float | None]

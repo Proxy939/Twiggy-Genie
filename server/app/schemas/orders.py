@@ -11,6 +11,7 @@ class Address(BaseModel):
     city: str
     lat: float
     lng: float
+    phone: str | None = None  # default keeps orders placed before phones existed loadable
 
 
 class PreviewOut(BaseModel):

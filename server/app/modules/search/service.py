@@ -1,15 +1,19 @@
 """Restaurant search and menus. Filtering, ETA and sorting run in SQL; every list is bounded."""
 
+import logging
 import uuid
 from datetime import UTC, datetime
 
+import httpx
 from sqlalchemy import and_, case, false, func, not_, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.providers import sarvam
 from app.core.config import settings
-from app.core.exceptions import NotFoundError, RuleError
-from app.db.models import Dish, Restaurant
+from app.core.exceptions import AppError, NotFoundError, RuleError
+from app.db.models import Dish, Order, OrderItem, Restaurant
 from app.modules.carts.guards import DIET_ALLOWS, IST, dish_block, is_open_now
+from app.modules.search import ranker
 from app.modules.search.geo import (
     eta_minutes,
     sql_distance_km,
@@ -22,12 +26,14 @@ from app.schemas.catalog import (
     DishOut,
     MenuDish,
     MenuOut,
+    Recommendation,
     RestaurantOut,
     RestaurantRef,
     SearchOut,
     SearchResult,
 )
 
+log = logging.getLogger(__name__)
 MAX_LIMIT = 20
 DISHES_PER_RESTAURANT = 5
 
@@ -54,7 +60,8 @@ _HOURS_OK = text(
 # Query words that say nothing about the dish; dropped before matching.
 FILLER = frozenset(
     "food foods meal meals lunch dinner breakfast snack snacks something some order me i want"
-    " a an the from for please get like would to eat any and or with".split()
+    " a an the from for please get like would to eat any and or with"
+    " best top good nice tasty near nearby around here".split()
 )
 # Diet words map to the diet filter instead of being matched as text.
 DIET_WORDS = {
@@ -144,6 +151,7 @@ async def search_restaurants(
     name_hit = false()
     words, diets = query_words(query or "")
     conds.extend(DIET_WORDS[d] for d in diets)
+    hard, terms = list(conds), words  # recommendations retrieve by words themselves
     if words:
         name_hit = Restaurant.name.icontains(" ".join(words), autoescape=True)
         conds.extend(  # every word must hit the restaurant name, its cuisine or the dish name
@@ -238,6 +246,9 @@ async def search_restaurants(
         },
         time_of_day=slot,
     )
+    out.top_pick, out.alternatives = await _recommend(
+        session, user_id, profile, hard, eta, terms, query, bool(out.results)
+    )
     if not out.results:
         out.message = "No matches. Try widening the filters."
         if query:  # never invent a restaurant: offer the closest real names instead
@@ -259,6 +270,82 @@ async def search_restaurants(
 
 def _dish_fields(dish: Dish) -> dict:
     return {k: getattr(dish, k) for k in DishOut.model_fields if k != "eta_minutes"}
+
+
+async def query_vector(query: str) -> list[float] | None:
+    """Query embedding, or None (keyword-only ranking) when Sarvam is missing or failing."""
+    try:
+        vectors, _ = await sarvam.embed([f"task: search result | query: {query}"])
+    except (AppError, httpx.HTTPError) as exc:
+        code = exc.code if isinstance(exc, AppError) else type(exc).__name__
+        log.warning("semantic search unavailable (%s); ranking keyword-only", code)
+        return None
+    return vectors[0]
+
+
+async def _recommend(
+    session: AsyncSession, user_id: uuid.UUID, profile, hard: list, eta, terms, query, found
+) -> tuple[Recommendation | None, list[Recommendation]]:
+    """Ranked, diversified shortlist from every dish that passes the hard filters."""
+    rows = (
+        await session.execute(
+            select(Dish, Restaurant, eta.label("eta"), Dish.embedding)
+            .join(Restaurant, Restaurant.id == Dish.restaurant_id)
+            .where(*hard)
+        )
+    ).all()
+    cands = [
+        ranker.Candidate(
+            dish_id=d.id,
+            name=d.name,
+            restaurant_id=r.id,
+            restaurant_name=r.name,
+            cuisine=r.cuisine,
+            price=d.price_inr,
+            spice=d.spice_level,
+            dish_rating=d.rating,
+            restaurant_rating=r.rating,
+            eta=int(dish_eta),
+            vec=vec,
+        )
+        for d, r, dish_eta, vec in rows
+    ]
+    # Partial matches are fine ("chicken biryani" -> Butter Chicken where no biryani exists), but a
+    # query whose words name no dish (a misspelt restaurant) gets did_you_mean, not a shortlist.
+    if not found and not any(w in c.name.lower() for c in cands for w in terms):
+        return None, []
+    past = await session.execute(
+        select(OrderItem.dish_id, Order.restaurant_id, Restaurant.cuisine, Dish.embedding)
+        .join(Order, Order.id == OrderItem.order_id)
+        .join(Restaurant, Restaurant.id == Order.restaurant_id)
+        .join(Dish, Dish.id == OrderItem.dish_id)
+        .where(Order.user_id == user_id, Order.cancelled_at.is_(None))
+        .order_by(Order.placed_at.desc())
+        .limit(50)
+    )
+    taste = ranker.Taste()
+    for dish_id, restaurant_id, cuisine, vec in past:
+        taste.dish_ids.add(dish_id)
+        taste.restaurant_ids.add(restaurant_id)
+        taste.cuisines.add(cuisine)
+        if vec:
+            taste.vecs.append(vec)
+    # Only call Sarvam when the query has words and the catalogue has vectors to compare.
+    qvec = await query_vector(query) if terms and any(c.vec for c in cands) else None
+    by_id = {d.id: (d, r) for d, r, _, _ in rows}
+    picks = [
+        Recommendation(
+            **_dish_fields(by_id[c.dish_id][0]),
+            eta_minutes=c.eta,
+            restaurant_id=c.restaurant_id,
+            restaurant_name=c.restaurant_name,
+            cuisine=c.cuisine,
+            restaurant_rating=c.restaurant_rating,
+            reason=why,
+        )
+        for c, why in ranker.recommend(cands, terms, qvec, profile.default_budget_inr, taste)
+    ]
+    return (picks[0] if picks else None), picks[1:]
 
 
 async def get_menu(session: AsyncSession, user_id: uuid.UUID, restaurant_id: str) -> MenuOut:

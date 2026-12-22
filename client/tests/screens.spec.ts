@@ -25,7 +25,7 @@ async function askGenie(page: Page, token: string, scope: Locator, openPanel: bo
   const composer = scope.getByLabel("Message Genie");
   await composer.fill("Something spicy under ₹300 that arrives in 30 minutes");
   await composer.press("Enter");
-  await expect(scope.getByRole("button", { name: "Confirm order" })).toBeVisible({ timeout: 30_000 });
+  await expect(scope.getByRole("button", { name: "Place order" })).toBeVisible({ timeout: 30_000 });
 }
 
 test("capture every view at every size", async ({ page }) => {

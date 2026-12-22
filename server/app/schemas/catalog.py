@@ -42,6 +42,14 @@ class SearchResult(RestaurantOut):
     )
 
 
+class Recommendation(DishOut):
+    restaurant_id: str
+    restaurant_name: str
+    cuisine: str
+    restaurant_rating: float
+    reason: str = Field(description="Short factual reason built from the fields above.")
+
+
 class RestaurantRef(BaseModel):
     id: str
     name: str
@@ -59,6 +67,16 @@ class SearchOut(BaseModel):
         default=[], description="Closest real restaurant names when the query matched nothing."
     )
     message: str | None = None
+    top_pick: Recommendation | None = Field(
+        default=None,
+        description="Best dish for this user and query: relevance, ratings, ETA, budget fit and "
+        "past orders. Same diet, allergen, city and open rules as results.",
+    )
+    alternatives: list[Recommendation] = Field(
+        default=[],
+        description="Up to 4 more picks, from other restaurants where possible, varied in price "
+        "and spice.",
+    )
 
 
 class MenuDish(DishOut):
