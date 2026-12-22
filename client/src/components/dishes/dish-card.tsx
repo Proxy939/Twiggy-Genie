@@ -24,6 +24,7 @@ export function DishCard({
   qty,
   busy,
   closed,
+  optionCount = 1,
   onOpen,
   onAdd,
 }: {
@@ -33,6 +34,7 @@ export function DishCard({
   qty: number;
   busy: boolean;
   closed: boolean;
+  optionCount?: number;
   onOpen: () => void;
   onAdd: () => void;
 }) {
@@ -68,7 +70,7 @@ export function DishCard({
   return (
     <article
       className={`group relative isolate flex rounded-card border-2 border-ink-900 bg-white shadow-card transition-transform hover:-translate-y-0.5 ${
-        photo ? "flex-col overflow-hidden sm:row-span-2" : "gap-3 p-4"
+        photo ? "flex-col overflow-hidden" : "gap-3 p-4"
       }`}
     >
       {photo && (
@@ -81,6 +83,11 @@ export function DishCard({
               blocked ? "[&_img]:opacity-50 [&_img]:grayscale" : ""
             }`}
           />
+          {optionCount > 1 && (
+            <span className="absolute top-2.5 left-2.5 rounded-full border-2 border-ink-900 bg-white px-2.5 py-0.5 text-xs font-bold text-ink-900 shadow-btn">
+              {optionCount} options
+            </span>
+          )}
           {addButton}
         </div>
       )}

@@ -14,15 +14,22 @@ const DIET = { veg: "Vegetarian", egg: "Contains egg" } as Record<string, string
 
 type Add = (dishId: string, qty: number, name: string) => Promise<boolean>;
 
-/** The dish's real facts, a quantity and one add button. There are no add-ons or instructions in the backend. */
+function variantLabel(name: string) {
+  const m = name.match(/\((Regular|Large|Combo|Special)\)$/);
+  return m ? m[1] : "Regular";
+}
+
+/** Dish details modal with real size/variant switching, quantity stepper, and add-to-cart action. */
 export function DishModal({
   dish,
+  variants = [],
   cuisine,
   closed,
   onClose,
   add,
 }: {
   dish: MenuDish | null;
+  variants?: MenuDish[];
   cuisine: string;
   closed: boolean;
   onClose: () => void;
@@ -30,17 +37,51 @@ export function DishModal({
 }) {
   return (
     <Dialog open={!!dish} onClose={onClose} label={dish?.name ?? "Dish"} className="max-w-dish-modal">
-      {dish && <DishDetails d={dish} cuisine={cuisine} closed={closed} onClose={onClose} add={add} />}
+      {dish && (
+        <DishDetails
+          key={dish.id}
+          initial={dish}
+          variants={variants.length > 0 ? variants : [dish]}
+          cuisine={cuisine}
+          closed={closed}
+          onClose={onClose}
+          add={add}
+        />
+      )}
     </Dialog>
   );
 }
 
-function DishDetails({ d, cuisine, closed, onClose, add }: { d: MenuDish; cuisine: string; closed: boolean; onClose: () => void; add: Add }) {
+function DishDetails({
+  initial,
+  variants,
+  cuisine,
+  closed,
+  onClose,
+  add,
+}: {
+  initial: MenuDish;
+  variants: MenuDish[];
+  cuisine: string;
+  closed: boolean;
+  onClose: () => void;
+  add: Add;
+}) {
+  const [selectedId, setSelectedId] = useState(initial.id);
   const [qty, setQty] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  const d = variants.find((v) => v.id === selectedId) ?? initial;
   const blocked = !d.allowed_for_you;
   const eta = etaText(d.eta_minutes);
+
+  // Detect duplicate variant labels (e.g. multiple "(Combo)" entries) so each option shows a clear differentiator.
+  const labelCounts = new Map<string, number>();
+  for (const v of variants) {
+    const l = variantLabel(v.name);
+    labelCounts.set(l, (labelCounts.get(l) ?? 0) + 1);
+  }
 
   async function submit() {
     setBusy(true);
@@ -91,12 +132,58 @@ function DishDetails({ d, cuisine, closed, onClose, add }: { d: MenuDish; cuisin
       />
       <div className="flex min-w-0 flex-col gap-5 p-6">
         <div className="flex flex-col gap-1.5 md:pr-10">
-          <h2 className="text-heading font-bold text-ink-900">{d.name}</h2>
+          <h2 className="text-heading text-ink-900">{d.name}</h2>
           <p className="flex items-center gap-2 text-subhead font-semibold tabular-nums text-ink-900">
             <DietMark type={d.veg_type} />
             {rupees(d.price)}
           </p>
         </div>
+
+        {variants.length > 1 && (
+          <fieldset className="flex flex-col gap-2 border-t border-line-200 pt-4">
+            <div className="flex items-baseline justify-between gap-2">
+              <legend className="text-meta font-bold text-ink-900">Choose size / option</legend>
+              <span className="text-xs font-medium text-ink-500">{variants.length} options</span>
+            </div>
+            <div role="radiogroup" aria-label="Choose size or option" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {variants.map((v) => {
+                const label = variantLabel(v.name);
+                const isSelected = v.id === d.id;
+                const isDup = (labelCounts.get(label) ?? 0) > 1;
+                const sub = isDup
+                  ? `Spice ${v.spice_level}/5 · ${v.prep_minutes}m`
+                  : `${v.prep_minutes} min prep`;
+
+                return (
+                  <button
+                    key={v.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    onClick={() => {
+                      setSelectedId(v.id);
+                      setError("");
+                    }}
+                    className={`flex items-center justify-between gap-2 rounded-input border-2 px-3 py-2 text-left transition-all ${
+                      isSelected
+                        ? "border-ink-900 bg-brand-50 shadow-btn"
+                        : "border-line-200 bg-white hover:border-ink-900/50 hover:bg-surface-50"
+                    } ${!v.allowed_for_you ? "opacity-60" : ""}`}
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-meta font-bold text-ink-900">{label}</span>
+                      <span className="block truncate text-xs text-ink-600">
+                        {v.allowed_for_you ? sub : "Blocked by profile"}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-meta font-bold tabular-nums text-ink-900">{rupees(v.price)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        )}
+
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-t border-line-200 pt-4 text-body">
           {facts.map(([k, v]) => (
             <div key={k} className="contents">
@@ -105,8 +192,10 @@ function DishDetails({ d, cuisine, closed, onClose, add }: { d: MenuDish; cuisin
             </div>
           ))}
         </dl>
+
         {blocked && d.reason && <InlineAlert tone="error">{d.reason}</InlineAlert>}
         {error && <InlineAlert tone="error">{error}</InlineAlert>}
+
         <div className="mt-auto flex items-center gap-3 border-t border-line-200 pt-4">
           <div className="flex">
             <QuantityStepper value={qty} onChange={setQty} min={1} max={50} label={d.name} />

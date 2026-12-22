@@ -17,7 +17,7 @@ import { useAddToCart } from "@/hooks/use-add-to-cart";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, getMenu } from "@/lib/api/client";
 import { rupees } from "@/lib/utils/format";
-import { groupDishes } from "@/lib/utils/menu";
+import { baseName, groupDishes } from "@/lib/utils/menu";
 import { pushRecent } from "@/lib/utils/recent";
 import { itemCount, openCartDrawer, useCart } from "@/stores/cart";
 import type { MenuOut } from "@/types/api";
@@ -89,38 +89,33 @@ export default function MenuPage() {
               <div className="flex min-w-0 flex-col gap-6">
                 <MenuToolbar value={filters} onChange={setFilters} />
                 {groups.length > 0 && <MenuNav layout="chips" groups={nav} className="xl:hidden" />}
-                {groups.map((g) => (
-                  <section
-                    key={g.id}
-                    id={`g-${g.id}`}
-                    aria-labelledby={`h-${g.id}`}
-                    className="flex scroll-mt-[calc(var(--spacing-header)+5rem)] flex-col gap-4 pt-2 xl:scroll-mt-[calc(var(--spacing-header)+1.5rem)]"
-                  >
-                    <div className="flex items-baseline gap-3">
-                      <h2 id={`h-${g.id}`} className="text-heading font-bold text-ink-900">
-                        {g.name}
-                      </h2>
-                      <span className="text-meta tabular-nums text-ink-500">
-                        {g.dishes.length} {g.dishes.length === 1 ? "dish" : "dishes"}
-                      </span>
-                    </div>
-                    <div className={DISH_GRID}>
-                      {g.dishes.map((d, i) => (
-                        <DishCard
-                          key={d.id}
-                          d={d}
-                          cuisine={r.cuisine}
-                          photo={i === 0}
-                          qty={inCart(d.id)}
-                          busy={busyId === d.id}
-                          closed={!r.is_open}
-                          onOpen={() => setOpenId(d.id)}
-                          onAdd={() => add(d.id, 1, d.name).catch(() => {})}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                ))}
+                {groups.length > 0 && (
+                  <div className={DISH_GRID}>
+                    {groups.map((g) => {
+                      const primary = g.dishes.find((d) => d.allowed_for_you) ?? g.dishes[0];
+                      const groupQty = g.dishes.reduce((sum, d) => sum + inCart(d.id), 0);
+                      return (
+                        <div
+                          key={g.id}
+                          id={`g-${g.id}`}
+                          className="scroll-mt-[calc(var(--spacing-header)+5rem)] xl:scroll-mt-[calc(var(--spacing-header)+1.5rem)]"
+                        >
+                          <DishCard
+                            d={primary}
+                            cuisine={r.cuisine}
+                            photo
+                            qty={groupQty}
+                            busy={busyId === primary.id}
+                            closed={!r.is_open}
+                            optionCount={g.dishes.length}
+                            onOpen={() => setOpenId(primary.id)}
+                            onAdd={() => add(primary.id, 1, primary.name).catch(() => {})}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
                 {groups.length === 0 && (
                   <EmptyState
                     title="No dishes match."
@@ -151,7 +146,20 @@ export default function MenuPage() {
       )}
 
       {/* The dish dialog comes first so it closes (and returns focus) before the replace dialog opens. */}
-      <DishModal dish={dishes.find((d) => d.id === openId) ?? null} cuisine={r?.cuisine ?? ""} closed={!r?.is_open} onClose={() => setOpenId(null)} add={add} />
+      {(() => {
+        const openDish = dishes.find((d) => d.id === openId) ?? null;
+        const openVariants = openDish ? dishes.filter((d) => baseName(d.name) === baseName(openDish.name)) : [];
+        return (
+          <DishModal
+            dish={openDish}
+            variants={openVariants}
+            cuisine={r?.cuisine ?? ""}
+            closed={!r?.is_open}
+            onClose={() => setOpenId(null)}
+            add={add}
+          />
+        );
+      })()}
       <MixedRestaurantDialog
         open={!!pending}
         restaurantName={r?.name ?? ""}
@@ -177,8 +185,8 @@ function MenuSkeleton() {
         </div>
         <div className={DISH_GRID}>
           {[0, 1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className={`flex flex-col gap-3 ${i === 0 ? "sm:row-span-2" : "rounded-card border border-line-200 p-4"}`}>
-              {i === 0 && <Skeleton className="aspect-dish rounded-card" />}
+            <div key={i} className="flex flex-col gap-3">
+              <Skeleton className="aspect-dish rounded-card" />
               <Skeleton className="h-5 w-3/4" />
               <Skeleton className="h-4 w-1/2" />
             </div>
