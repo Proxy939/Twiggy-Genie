@@ -47,7 +47,7 @@ DIET_ALLOWS = {
     "eggetarian": {"veg", "egg"},
     "nonveg": {"veg", "egg", "nonveg"},
 }
-MAX_TURNS = 4
+MAX_TURNS = 6  # ask -> choose -> add -> check out -> preview -> yes (+ high-value re-confirm)
 CLOSED_CLAIM = re.compile(r"(every|all) other restaurants? (is|are) closed", re.I)
 
 # Fixed MCP-mode plans for the 40 sample intents, keyed by a fragment of the intent text.
@@ -253,6 +253,9 @@ async def run_agent(http: httpx.AsyncClient, case: dict, interval: float) -> lis
             text = "yes, I confirm the total"
         elif _ok(t, "preview_order"):
             text = "yes, place it"
+        elif _ok(t, "add_to_cart") and "?" in t["reply"]:
+            # Genie asks "anything else or check out?" after an add; the simulated user is done.
+            text = "That's all, please check out."
         elif i == 0 and "?" in t["reply"]:
             text = "You choose the best option for me."
         else:
@@ -409,6 +412,7 @@ async def main() -> int:
     ap.add_argument("--mode", choices=["agent", "mcp"], required=True)
     ap.add_argument("--suite", choices=[*SUITES, "all"], default="core")
     ap.add_argument("--limit", type=int, help="Run only the first N intents.")
+    ap.add_argument("--ids", help="Comma-separated intent ids to run, e.g. 1,5,8.")
     ap.add_argument("--turn-interval", type=float, default=1.0, help="Seconds between chat turns.")
     ap.add_argument("--out", type=Path, default=SERVER.parent / "docs" / "evals" / "results")
     args = ap.parse_args()
@@ -416,6 +420,9 @@ async def main() -> int:
     dishes = {d["id"]: d for d in json.loads((RAW / "dishes.json").read_text(encoding="utf-8"))}
     restaurants = {r["id"]: r for r in json.loads((RAW / "restaurants.json").read_text("utf-8"))}
     cases = load_cases(args.suite)[: args.limit]
+    if args.ids:
+        wanted = {i.strip() for i in args.ids.split(",")}
+        cases = [c for c in cases if str(c["id"]) in wanted]
     run_id = datetime.now(UTC).strftime("%Y%m%d-%H%M%S") + f"-{args.mode}"
     out = args.out / run_id
     (out / "transcripts").mkdir(parents=True)

@@ -300,3 +300,11 @@ def test_fallback_policy(status, falls_back):
     from app.ai.providers.base import should_fall_back
 
     assert should_fall_back(ModelHTTPError(status, "m")) is falls_back
+
+
+def test_reply_language_hint():
+    from app.agent.prompts.genie import reply_language
+
+    assert reply_language("something nice") == "English"
+    assert reply_language("ek spicy veg biryani chahiye 300 ke andar") == "Hinglish"
+    assert reply_language("मुझे बिरयानी चाहिए") == "Hindi (Devanagari)"

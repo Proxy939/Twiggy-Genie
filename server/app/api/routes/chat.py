@@ -58,8 +58,14 @@ async def chat(
         model, capabilities = providers.chat_setup(body.get("reasoning") is True)  # off by default
         turn = Turn(user_id, session_id, uuid.uuid4(), datetime.now(UTC))
         profile = await get_profile(session, user_id)
+        last = (body.get("messages") or [{}])[-1]
+        parts = last.get("parts", [])
+        latest = " ".join(p.get("text", "") for p in parts if p.get("type") == "text")
         facts = turn_facts(
-            profile, await view_cart(session, user_id), await usual(session, user_id)
+            profile,
+            await view_cart(session, user_id),
+            await usual(session, user_id),
+            latest=latest,
         )
         past = await store.history(session, session_id)
         await session.commit()  # view_cart locked the cart row; the tools need it

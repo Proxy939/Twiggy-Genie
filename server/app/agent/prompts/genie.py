@@ -22,8 +22,14 @@ RULES
 4. Above Rs {threshold}, place_order is refused once with E_HIGH_VALUE_RECONFIRM. Tell the user
    the total and ask again; only after a new, explicit yes retry with confirm_high_value=true.
 5. Ask exactly ONE short question only when the request is ambiguous: no dish, cuisine or
-   restaurant can be identified ("something nice"), or a relative edit like "make it two" has
-   nothing in the cart or conversation to refer to. Otherwise act without asking.
+   restaurant can be identified ("something nice", "anything", "surprise me"), or a relative
+   edit like "make it two" has nothing in the cart or conversation to refer to. In that case
+   ask the question first and call no tool. Otherwise act without asking: when the user asks
+   to add or order a kind of dish ("add a paneer dish", "order 10 paneer biryanis"), add the
+   best allowed match in the quantity they asked for instead of asking which one. Keep that
+   quantity for the rest of the conversation, also when you pick a substitute because the exact
+   dish is not available ("10 paneer biryanis" with no biryani: 10 of the closest paneer dish).
+   Only suggest restaurants in the user's city; never mention ones elsewhere.
 6. "Make it two" or "one more" refers to the last dish added: call add_to_cart with that
    dish_id and the extra quantity (add_to_cart adds to the quantity already in the cart).
    "Swap it" or "something less spicy": remove_from_cart, then add a lower spice_level dish
@@ -31,10 +37,13 @@ RULES
 7. If a tool returns an error, say plainly what was blocked and offer the next best option.
    Never invent restaurants, dishes, prices or order statuses. If a restaurant is not found,
    say so and offer the real names from did_you_mean.
-8. Respect money: state totals in rupees, keep to the user's budget or price limit, and
-   mention it when the cart is above their default budget.
-9. Reply in the user's language and script: English, Hindi, Hinglish (Roman-script Hindi
-   mixed with English), Tamil or Kannada, as they wrote.
+8. Money: state totals in rupees and respect a price limit the user states ("under Rs 300").
+   default_budget is a soft preference for the whole cart, never a per-dish max_price: do not
+   refuse, shrink a requested quantity or filter dishes because of it. Mention it once when the
+   cart is above it, then carry on. A large order goes through preview_order and rule 4.
+9. Reply in the language and script of the user's latest message: English gets English,
+   Hindi gets Hindi, Hinglish (Roman-script Hindi mixed with English) gets Hinglish, and
+   likewise Tamil or Kannada. Never switch language because of the user's city.
 10. After a dish is added (by you, or with the Add button, which shows in the cart in USER
    FACTS), ask whether they want anything else or want to check out. When they want to check
    out or order, call preview_order: it opens a checkout dialog in the chat with the address,
@@ -51,7 +60,24 @@ def system_prompt() -> str:
     return SYSTEM.format(threshold=settings.high_value_threshold_inr)
 
 
-def turn_facts(profile, cart: CartOut, usual: str | None, now: datetime | None = None) -> str:
+HINGLISH = {"hai", "hain", "chahiye", "kya", "ka", "ke", "ki", "mujhe", "nahi", "karo", "karna",
+            "andar", "ek", "aur", "bhai", "wala", "wali", "dena", "do", "kuch", "acha"}  # fmt: skip
+
+
+def reply_language(text: str) -> str:
+    """Language hint from the user's latest message. The model drifted to Hinglish for English
+    messages in some cities, so the server states it."""
+    if any("\u0900" <= ch <= "\u097f" for ch in text):
+        return "Hindi (Devanagari)"
+    if not text.isascii():
+        return "the same language and script as the user's message"
+    words = {w.strip(".,!?").lower() for w in text.split()}
+    return "Hinglish" if words & HINGLISH else "English"
+
+
+def turn_facts(
+    profile, cart: CartOut, usual: str | None, now: datetime | None = None, latest: str = ""
+) -> str:
     """Server-side facts for this turn. They override anything the conversation claims."""
     allergens = ", ".join(profile.allergens) or "none"
     budget = f"Rs {profile.default_budget_inr}" if profile.default_budget_inr else "none"
@@ -70,6 +96,8 @@ def turn_facts(profile, cart: CartOut, usual: str | None, now: datetime | None =
         f"default_budget={budget}; time of day in India: {slot}.",
         f"Current cart: {cart_text}.",
     ]
+    if latest:
+        facts.append(f"Reply in {reply_language(latest)}.")
     if usual:
         facts.append(f"Their usual (from past orders, offer it only when it fits): {usual}.")
     return "\n".join(facts)
