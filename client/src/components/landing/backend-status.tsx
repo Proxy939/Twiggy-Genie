@@ -3,13 +3,15 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api/client";
 
-// One warm-up loop per page load, shared by every indicator. /ready also wakes the database.
+// One check loop per page load, shared by every indicator. The wake-up ping itself fires
+// earlier, from an inline script in the landing layout's <head>.
 let warmup: Promise<void> | null = null;
 function warmBackend(): Promise<void> {
   warmup ??= (async () => {
     for (;;) {
       try {
-        await apiFetch("/api/health/ready", { cache: "no-store" });
+        // Timeout so a request stuck on a waking host is retried instead of hanging forever.
+        await apiFetch("/api/health", { cache: "no-store", signal: AbortSignal.timeout(15000) });
         return;
       } catch {
         // Free hosts take about a minute to wake; keep knocking until the server answers.
