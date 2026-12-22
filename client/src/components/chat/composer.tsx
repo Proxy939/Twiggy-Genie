@@ -1,9 +1,10 @@
 "use client";
-import type { RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { SendIcon, SparkIcon } from "@/components/ui/icons";
 import { MicButton } from "@/components/voice/mic-button";
+import type { GenerateRun } from "@/lib/transitions/ui-generation.js";
 
-/** Message box with voice input, Send and Stop. The input id/label are what the smoke test types into. */
+/** Message box with voice input, Send, Stop, and official transitions.dev UI generation reveal. */
 export function Composer({
   draft,
   onDraft,
@@ -19,14 +20,59 @@ export function Composer({
   busy: boolean;
   inputRef: RefObject<HTMLInputElement | null>;
 }) {
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    const box = formRef.current;
+    if (!box) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let cancelled = false;
+    let run: GenerateRun | null = null;
+    const stop = () => {
+      run?.cancel();
+      detach();
+    };
+    const detach = () => {
+      document.removeEventListener("pointerdown", stop, true);
+      document.removeEventListener("keydown", stop, true);
+    };
+
+    (async () => {
+      if (document.fonts?.ready) {
+        await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 600))]);
+      }
+      if (cancelled || !formRef.current) return;
+      const { generate } = await import("@/lib/transitions/ui-generation.js");
+      if (cancelled || !formRef.current) return;
+      run = generate(formRef.current, {
+        mode: "skeleton",
+        duration: 1600,
+        reveal: "fade",
+        fadeDuration: 475,
+        revealAt: 930,
+      });
+      document.addEventListener("pointerdown", stop, true);
+      document.addEventListener("keydown", stop, true);
+      run.finished.then(detach);
+    })();
+
+    return () => {
+      cancelled = true;
+      detach();
+      run?.cancel();
+    };
+  }, []);
+
   return (
     <div className="flex flex-col gap-1.5">
       <form
+        ref={formRef}
         onSubmit={(e) => {
           e.preventDefault();
           onSend(draft);
         }}
-        className="flex flex-wrap items-center gap-2 rounded-full border-2 border-ink-900 bg-white p-1.5 pl-4 shadow-btn transition-all focus-within:ring-2 focus-within:ring-sky-500"
+        className="flex flex-wrap items-center gap-2 rounded-full border-2 border-ink-900 bg-white p-1.5 pl-4 shadow-btn transition-colors focus-within:ring-2 focus-within:ring-sky-500"
       >
         <SparkIcon width={17} height={17} className="hidden shrink-0 text-saffron-500 sm:block" />
         <label htmlFor="composer" className="sr-only">
