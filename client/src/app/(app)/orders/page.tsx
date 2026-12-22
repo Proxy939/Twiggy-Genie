@@ -71,6 +71,11 @@ export default function OrdersPage() {
                   >
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="truncate text-body font-bold text-ink-900">{o.restaurant.name}</span>
+                      {o.group && (
+                        <span className="text-meta font-semibold text-sky-700">
+                          Group order · placed by {o.group.is_owner ? "you" : o.group.owner_name}
+                        </span>
+                      )}
                       <span className="text-meta tabular-nums text-ink-600">
                         {placed(o.placed_at)} · {itemCount(o)} {itemCount(o) === 1 ? "item" : "items"}
                       </span>

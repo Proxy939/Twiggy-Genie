@@ -209,6 +209,20 @@ html:has(dialog[open]) {
   display: none;
 }
 
+/* "Download receipt" prints the page: keep only the receipt, with its ancestors reduced to plain blocks. */
+@media print {
+  body *:not(:has([data-receipt]), [data-receipt], [data-receipt] *) {
+    display: none !important;
+  }
+  body *:has([data-receipt]) {
+    all: unset !important;
+    display: block !important;
+  }
+  [data-receipt] {
+    border: 0;
+    padding: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

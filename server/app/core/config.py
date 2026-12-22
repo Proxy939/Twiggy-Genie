@@ -41,6 +41,7 @@ class Settings(BaseSettings):
     confirmation_ttl_seconds: int = 300
     high_value_threshold_inr: int = 2000
     sim_speed: float = 1
+    sim_max_minutes: float = 15  # the demo timeline always reaches DELIVERED within this
     enforce_open_hours: bool = False
     time_of_day_ranking: bool = True  # bonus feature flag: rank dishes by IST meal slot
 

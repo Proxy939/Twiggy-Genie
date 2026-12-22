@@ -3,12 +3,13 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { GroupCart } from "@/components/cart/group-cart";
+import { GroupChat } from "@/components/cart/group-chat";
 import { DishCard } from "@/components/dishes/dish-card";
 import { DishModal } from "@/components/dishes/dish-modal";
 import { AppHeader } from "@/components/layout/app-header";
 import { EmptyState } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { btnText, card } from "@/components/ui/styles";
+import { btn, btnText, card } from "@/components/ui/styles";
 import { useMe } from "@/hooks/use-me";
 import { addGroupItem, ApiError, getGroup, getMenu } from "@/lib/api/client";
 import { baseName, groupDishes } from "@/lib/utils/menu";
@@ -97,9 +98,12 @@ export default function GroupPage() {
                 {!active ? (
                   <section className={`${card} flex flex-col gap-2 p-6`}>
                     <h2 className="text-heading text-ink-900">{owner} placed the order</h2>
-                    <p className="text-body text-ink-600">
-                      Your dishes are part of it. {owner} can track it from their Orders page.
-                    </p>
+                    <p className="text-body text-ink-600">Your dishes are part of it.</p>
+                    {group.order_id && (
+                      <Link href={`/orders/${group.order_id}`} className={`${btn} mt-2 self-start`}>
+                        Track the order
+                      </Link>
+                    )}
                   </section>
                 ) : !group.restaurant ? (
                   <EmptyState
@@ -143,6 +147,11 @@ export default function GroupPage() {
               >
                 <h2 className="text-subhead font-bold text-ink-900">{group.restaurant?.name ?? "Shared cart"}</h2>
                 <GroupCart group={group} onChange={setGroup} />
+                {group.cart_id && (
+                  <div className="border-t border-line-200 pt-4">
+                    <GroupChat cartId={group.cart_id} />
+                  </div>
+                )}
               </aside>
             </div>
           </>

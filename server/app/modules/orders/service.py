@@ -4,12 +4,14 @@ import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import exists, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import ConflictError, NotFoundError, RuleError
-from app.db.models import Order, OrderConfirmation, OrderItem, Restaurant
+from app.db.models import CartMember, Order, OrderConfirmation, OrderItem, Restaurant
+from app.modules.carts.group import _names
+from app.modules.carts.guards import IST
 from app.modules.carts.service import (
     check_lines,
     items_out,
@@ -19,7 +21,15 @@ from app.modules.carts.service import (
 )
 from app.modules.search.geo import user_location
 from app.modules.tracking import lifecycle
-from app.schemas.orders import Address, OrderItemOut, OrderOut, PreviewOut
+from app.schemas.orders import (
+    Address,
+    OrderGroup,
+    OrderItemOut,
+    OrderOut,
+    PreviewOut,
+    Receipt,
+    ReceiptItem,
+)
 
 
 async def preview_order(
@@ -139,7 +149,9 @@ async def place_order(
         confirmation_id=confirmation.id,
         total_inr=state.total,
         eta_minutes=eta,
-        schedule=lifecycle.build_schedule(eta, state.max_prep, settings.sim_speed),
+        schedule=lifecycle.build_schedule(
+            eta, state.max_prep, settings.sim_speed, max_seconds=settings.sim_max_minutes * 60
+        ),
         placed_at=now,
         delivery_address=_address(state.profile).model_dump(),
     )
@@ -152,26 +164,60 @@ async def place_order(
             name_snapshot=dish.name,
             unit_price_inr=dish.price_inr,
             quantity=item.quantity,
+            added_by_user_id=item.added_by_user_id,
         )
         for item, dish in state.lines
     )
     state.cart.status = "converted"
     state.cart.share_token_hash = None  # the share link dies with the order
     await session.commit()
-    return await _order_out(session, order)
+    return await _order_out(session, order, user_id)
 
 
-async def _order_out(session: AsyncSession, order: Order) -> OrderOut:
+async def _order_out(session: AsyncSession, order: Order, viewer_id: uuid.UUID) -> OrderOut:
     now = datetime.now(UTC)
-    items = await session.scalars(
-        select(OrderItem).where(OrderItem.order_id == order.id).order_by(OrderItem.dish_id)
+    items = list(
+        await session.scalars(
+            select(OrderItem).where(OrderItem.order_id == order.id).order_by(OrderItem.dish_id)
+        )
     )
+    restaurant = await session.get(Restaurant, order.restaurant_id)
     args = (order.placed_at, order.schedule, order.cancelled_at, now)
     status = lifecycle.status_at(*args)
+    address = Address(**order.delivery_address)
+
+    # A group order is one whose cart has members; "Added by" names only matter there.
+    group_cart_id = await session.scalar(
+        select(OrderConfirmation.cart_id).where(
+            OrderConfirmation.id == order.confirmation_id,
+            exists().where(CartMember.cart_id == OrderConfirmation.cart_id),
+        )
+    )
+    names = {}
+    group = None
+    if group_cart_id is not None:
+        adders = {i.added_by_user_id for i in items if i.added_by_user_id}
+        names = await _names(session, {order.user_id, *adders})
+        group = OrderGroup(
+            cart_id=group_cart_id,
+            owner_name=names.get(order.user_id, "Guest"),
+            is_owner=order.user_id == viewer_id,
+        )
+    lines = [
+        ReceiptItem(
+            dish_id=i.dish_id,
+            name=i.name_snapshot,
+            quantity=i.quantity,
+            unit_price_inr=i.unit_price_inr,
+            line_total_inr=i.unit_price_inr * i.quantity,
+            added_by_name=names.get(i.added_by_user_id),
+        )
+        for i in items
+    ]
     return OrderOut(
         id=order.id,
         status=status,
-        restaurant=restaurant_out(await session.get(Restaurant, order.restaurant_id)),
+        restaurant=restaurant_out(restaurant),
         items=[
             OrderItemOut(
                 dish_id=i.dish_id,
@@ -186,16 +232,42 @@ async def _order_out(session: AsyncSession, order: Order) -> OrderOut:
         eta_remaining_minutes=lifecycle.eta_remaining_minutes(*args),
         placed_at=order.placed_at,
         cancelled_at=order.cancelled_at,
-        cancellable=status in lifecycle.CANCELLABLE,
+        cancellable=status in lifecycle.CANCELLABLE and order.user_id == viewer_id,
         timeline=lifecycle.timeline(*args),
-        delivery_address=Address(**order.delivery_address),
+        delivery_address=address,
+        receipt=Receipt(
+            order_id=order.id,
+            placed_at=order.placed_at,
+            placed_at_ist=order.placed_at.astimezone(IST).strftime("%d %b %Y, %I:%M %p IST"),
+            restaurant_name=restaurant.name,
+            restaurant_city=restaurant.city,
+            items=lines,
+            subtotal_inr=sum(line.line_total_inr for line in lines),
+            total_inr=order.total_inr,
+            delivery_address=address,
+            eta_minutes=order.eta_minutes,
+            status=status,
+        ),
+        group=group,
     )
 
 
-async def _owned_order(
-    session: AsyncSession, user_id: uuid.UUID, order_id: str | None, lock: bool = False
+def _visible(user_id: uuid.UUID):
+    """The orderer, or a member of the group cart the order came from (read-only access)."""
+    return or_(
+        Order.user_id == user_id,
+        exists().where(
+            OrderConfirmation.id == Order.confirmation_id,
+            CartMember.cart_id == OrderConfirmation.cart_id,
+            CartMember.user_id == user_id,
+        ),
+    )
+
+
+async def _one_order(
+    session: AsyncSession, condition, order_id: str | None, lock: bool = False
 ) -> Order:
-    query = select(Order).where(Order.user_id == user_id)
+    query = select(Order).where(condition)
     if order_id:
         try:
             query = query.where(Order.id == uuid.UUID(str(order_id).strip()))
@@ -209,25 +281,42 @@ async def _owned_order(
     return order
 
 
+async def _owned_order(
+    session: AsyncSession, user_id: uuid.UUID, order_id: str | None, lock: bool = False
+) -> Order:
+    return await _one_order(session, Order.user_id == user_id, order_id, lock)
+
+
+async def _visible_order(session: AsyncSession, user_id: uuid.UUID, order_id: str) -> Order:
+    return await _one_order(session, _visible(user_id), order_id)
+
+
 async def track_order(
     session: AsyncSession, user_id: uuid.UUID, order_id: str | None = None
 ) -> OrderOut:
-    """Status, timeline and ETA remaining. Without an id, the caller's latest order."""
-    return await _order_out(session, await _owned_order(session, user_id, order_id))
+    """Status, timeline and ETA remaining. Without an id, the caller's latest own order.
+    Group members can track the order by id too (read-only)."""
+    if order_id:
+        order = await _visible_order(session, user_id, order_id)
+    else:
+        order = await _owned_order(session, user_id, None)
+    return await _order_out(session, order, user_id)
 
 
 async def list_orders(session: AsyncSession, user_id: uuid.UUID, limit: int = 20) -> list[OrderOut]:
+    """The caller's orders and the group orders they joined."""
     orders = await session.scalars(
         select(Order)
-        .where(Order.user_id == user_id)
+        .where(_visible(user_id))
         .order_by(Order.placed_at.desc())
         .limit(min(limit, 20))
     )
-    return [await _order_out(session, o) for o in orders]
+    return [await _order_out(session, o, user_id) for o in orders]
 
 
 async def cancel_order(session: AsyncSession, user_id: uuid.UUID, order_id: str) -> OrderOut:
-    """Only while PLACED or ACCEPTED. The row lock makes concurrent cancels apply once."""
+    """Only the orderer, only while PLACED or ACCEPTED. The row lock applies concurrent
+    cancels once."""
     order = await _owned_order(session, user_id, order_id, lock=True)
     now = datetime.now(UTC)
     status = lifecycle.status_at(order.placed_at, order.schedule, order.cancelled_at, now)
@@ -241,4 +330,6 @@ async def cancel_order(session: AsyncSession, user_id: uuid.UUID, order_id: str)
         )
     order.cancelled_at = now
     await session.commit()
-    return await _order_out(session, order)
+    return await _order_out(session, order, user_id)
+
+

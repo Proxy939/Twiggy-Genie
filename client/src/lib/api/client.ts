@@ -15,6 +15,7 @@ import type {
   Transcript,
   TtsIn,
   GroupCart,
+  GroupChat,
   Joined,
   ShareLink,
 } from "@/types/api";
@@ -93,6 +94,8 @@ export const updateGroupItem = (id: string, dish_id: string, quantity: number) =
   apiFetch<GroupCart>(`${groupPath(id)}/items/${encodeURIComponent(dish_id)}`, { method: "PATCH", body: JSON.stringify({ quantity }) });
 export const removeGroupItem = (id: string, dish_id: string) =>
   apiFetch<GroupCart>(`${groupPath(id)}/items/${encodeURIComponent(dish_id)}`, { method: "DELETE" });
+export const getGroupMessages = (id: string) => apiFetch<GroupChat>(`${groupPath(id)}/messages`);
+export const postGroupMessage = (id: string, body: string) => apiFetch<GroupChat>(`${groupPath(id)}/messages`, post({ body }));
 export const previewOrder = () => apiFetch<Preview>("/api/orders/preview", post());
 export const placeOrder = (confirmation_id: string, confirm_high_value = false) =>
   apiFetch<Order>("/api/orders", post({ confirmation_id, confirm_high_value }));

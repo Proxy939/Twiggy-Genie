@@ -1,6 +1,8 @@
 import uuid
+from datetime import datetime
+from typing import Annotated
 
-from pydantic import AliasChoices, BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field, StringConstraints
 
 
 class Notice(BaseModel):
@@ -86,3 +88,25 @@ class GroupCartOut(CartOut):
     owner_name: str
     link_active: bool
     members: list[GroupMember] = Field(description="The owner first, then members by join time.")
+    order_id: uuid.UUID | None = None  # set once the owner placed the order
+
+
+class GroupMessageIn(BaseModel):
+    body: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class GroupMessageOut(BaseModel):
+    id: int
+    sender_name: str
+    mine: bool
+    genie: bool
+    body: str
+    created_at: datetime
+
+
+class GroupChatOut(BaseModel):
+    messages: list[GroupMessageOut] = Field(description="The last 100 messages, oldest first.")
+    read_only: bool = Field(description="True once the order was placed.")
+    genie_error: str | None = Field(
+        default=None, description="Why Genie didn't answer an @genie message, if it didn't."
+    )

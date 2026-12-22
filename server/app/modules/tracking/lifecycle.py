@@ -10,8 +10,14 @@ STATUSES = ("PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED")
 CANCELLABLE = {"PLACED", "ACCEPTED"}
 
 
-def build_schedule(eta_minutes: int, max_prep_minutes: int, sim_speed: float) -> dict[str, float]:
+def build_schedule(
+    eta_minutes: int, max_prep_minutes: int, sim_speed: float, max_seconds: float | None = None
+) -> dict[str, float]:
+    """With max_seconds, a timeline longer than that is scaled down as a whole (stages keep
+    their order); eta_minutes itself is never changed."""
     eta = eta_minutes * 60
+    if max_seconds and eta / sim_speed > max_seconds:
+        sim_speed = eta / max_seconds
     offsets = {
         "PLACED": 0,
         "ACCEPTED": 0.05 * eta,

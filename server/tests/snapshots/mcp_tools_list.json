@@ -261,6 +261,27 @@
           "title": "CartRestaurant",
           "type": "object"
         },
+        "OrderGroup": {
+          "properties": {
+            "cart_id": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "is_owner": {
+              "type": "boolean"
+            },
+            "owner_name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "cart_id",
+            "owner_name",
+            "is_owner"
+          ],
+          "title": "OrderGroup",
+          "type": "object"
+        },
         "OrderItemOut": {
           "properties": {
             "dish_id": {
@@ -283,6 +304,111 @@
             "unit_price_inr"
           ],
           "title": "OrderItemOut",
+          "type": "object"
+        },
+        "Receipt": {
+          "properties": {
+            "delivery_address": {
+              "$ref": "#/$defs/Address"
+            },
+            "delivery_fee_inr": {
+              "default": 0,
+              "type": "integer"
+            },
+            "eta_minutes": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "$ref": "#/$defs/ReceiptItem"
+              },
+              "type": "array"
+            },
+            "order_id": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "payment_mode": {
+              "default": "Pay on delivery (demo)",
+              "type": "string"
+            },
+            "placed_at": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "placed_at_ist": {
+              "type": "string"
+            },
+            "restaurant_city": {
+              "type": "string"
+            },
+            "restaurant_name": {
+              "type": "string"
+            },
+            "status": {
+              "description": "Status when this receipt was built.",
+              "type": "string"
+            },
+            "subtotal_inr": {
+              "type": "integer"
+            },
+            "total_inr": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "order_id",
+            "placed_at",
+            "placed_at_ist",
+            "restaurant_name",
+            "restaurant_city",
+            "items",
+            "subtotal_inr",
+            "total_inr",
+            "delivery_address",
+            "eta_minutes",
+            "status"
+          ],
+          "title": "Receipt",
+          "type": "object"
+        },
+        "ReceiptItem": {
+          "properties": {
+            "added_by_name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "dish_id": {
+              "type": "string"
+            },
+            "line_total_inr": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            },
+            "quantity": {
+              "type": "integer"
+            },
+            "unit_price_inr": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "dish_id",
+            "name",
+            "quantity",
+            "unit_price_inr",
+            "line_total_inr"
+          ],
+          "title": "ReceiptItem",
           "type": "object"
         },
         "TimelineStep": {
@@ -329,7 +455,20 @@
           "type": "integer"
         },
         "eta_remaining_minutes": {
+          "description": "Minutes left in the demo delivery simulation (SIM_SPEED, SIM_MAX_MINUTES). eta_minutes is the delivery estimate.",
           "type": "integer"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OrderGroup"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set for group orders; only the owner can cancel."
         },
         "id": {
           "format": "uuid",
@@ -344,6 +483,9 @@
         "placed_at": {
           "format": "date-time",
           "type": "string"
+        },
+        "receipt": {
+          "$ref": "#/$defs/Receipt"
         },
         "restaurant": {
           "$ref": "#/$defs/CartRestaurant"
@@ -373,7 +515,8 @@
         "cancelled_at",
         "cancellable",
         "timeline",
-        "delivery_address"
+        "delivery_address",
+        "receipt"
       ],
       "title": "OrderOut",
       "type": "object"
@@ -625,6 +768,27 @@
           "title": "CartRestaurant",
           "type": "object"
         },
+        "OrderGroup": {
+          "properties": {
+            "cart_id": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "is_owner": {
+              "type": "boolean"
+            },
+            "owner_name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "cart_id",
+            "owner_name",
+            "is_owner"
+          ],
+          "title": "OrderGroup",
+          "type": "object"
+        },
         "OrderItemOut": {
           "properties": {
             "dish_id": {
@@ -647,6 +811,111 @@
             "unit_price_inr"
           ],
           "title": "OrderItemOut",
+          "type": "object"
+        },
+        "Receipt": {
+          "properties": {
+            "delivery_address": {
+              "$ref": "#/$defs/Address"
+            },
+            "delivery_fee_inr": {
+              "default": 0,
+              "type": "integer"
+            },
+            "eta_minutes": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "$ref": "#/$defs/ReceiptItem"
+              },
+              "type": "array"
+            },
+            "order_id": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "payment_mode": {
+              "default": "Pay on delivery (demo)",
+              "type": "string"
+            },
+            "placed_at": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "placed_at_ist": {
+              "type": "string"
+            },
+            "restaurant_city": {
+              "type": "string"
+            },
+            "restaurant_name": {
+              "type": "string"
+            },
+            "status": {
+              "description": "Status when this receipt was built.",
+              "type": "string"
+            },
+            "subtotal_inr": {
+              "type": "integer"
+            },
+            "total_inr": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "order_id",
+            "placed_at",
+            "placed_at_ist",
+            "restaurant_name",
+            "restaurant_city",
+            "items",
+            "subtotal_inr",
+            "total_inr",
+            "delivery_address",
+            "eta_minutes",
+            "status"
+          ],
+          "title": "Receipt",
+          "type": "object"
+        },
+        "ReceiptItem": {
+          "properties": {
+            "added_by_name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "dish_id": {
+              "type": "string"
+            },
+            "line_total_inr": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            },
+            "quantity": {
+              "type": "integer"
+            },
+            "unit_price_inr": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "dish_id",
+            "name",
+            "quantity",
+            "unit_price_inr",
+            "line_total_inr"
+          ],
+          "title": "ReceiptItem",
           "type": "object"
         },
         "TimelineStep": {
@@ -693,7 +962,20 @@
           "type": "integer"
         },
         "eta_remaining_minutes": {
+          "description": "Minutes left in the demo delivery simulation (SIM_SPEED, SIM_MAX_MINUTES). eta_minutes is the delivery estimate.",
           "type": "integer"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OrderGroup"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set for group orders; only the owner can cancel."
         },
         "id": {
           "format": "uuid",
@@ -708,6 +990,9 @@
         "placed_at": {
           "format": "date-time",
           "type": "string"
+        },
+        "receipt": {
+          "$ref": "#/$defs/Receipt"
         },
         "restaurant": {
           "$ref": "#/$defs/CartRestaurant"
@@ -737,7 +1022,8 @@
         "cancelled_at",
         "cancellable",
         "timeline",
-        "delivery_address"
+        "delivery_address",
+        "receipt"
       ],
       "title": "OrderOut",
       "type": "object"
@@ -1407,6 +1693,27 @@
           "title": "CartRestaurant",
           "type": "object"
         },
+        "OrderGroup": {
+          "properties": {
+            "cart_id": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "is_owner": {
+              "type": "boolean"
+            },
+            "owner_name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "cart_id",
+            "owner_name",
+            "is_owner"
+          ],
+          "title": "OrderGroup",
+          "type": "object"
+        },
         "OrderItemOut": {
           "properties": {
             "dish_id": {
@@ -1429,6 +1736,111 @@
             "unit_price_inr"
           ],
           "title": "OrderItemOut",
+          "type": "object"
+        },
+        "Receipt": {
+          "properties": {
+            "delivery_address": {
+              "$ref": "#/$defs/Address"
+            },
+            "delivery_fee_inr": {
+              "default": 0,
+              "type": "integer"
+            },
+            "eta_minutes": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "$ref": "#/$defs/ReceiptItem"
+              },
+              "type": "array"
+            },
+            "order_id": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "payment_mode": {
+              "default": "Pay on delivery (demo)",
+              "type": "string"
+            },
+            "placed_at": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "placed_at_ist": {
+              "type": "string"
+            },
+            "restaurant_city": {
+              "type": "string"
+            },
+            "restaurant_name": {
+              "type": "string"
+            },
+            "status": {
+              "description": "Status when this receipt was built.",
+              "type": "string"
+            },
+            "subtotal_inr": {
+              "type": "integer"
+            },
+            "total_inr": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "order_id",
+            "placed_at",
+            "placed_at_ist",
+            "restaurant_name",
+            "restaurant_city",
+            "items",
+            "subtotal_inr",
+            "total_inr",
+            "delivery_address",
+            "eta_minutes",
+            "status"
+          ],
+          "title": "Receipt",
+          "type": "object"
+        },
+        "ReceiptItem": {
+          "properties": {
+            "added_by_name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "dish_id": {
+              "type": "string"
+            },
+            "line_total_inr": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            },
+            "quantity": {
+              "type": "integer"
+            },
+            "unit_price_inr": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "dish_id",
+            "name",
+            "quantity",
+            "unit_price_inr",
+            "line_total_inr"
+          ],
+          "title": "ReceiptItem",
           "type": "object"
         },
         "TimelineStep": {
@@ -1475,7 +1887,20 @@
           "type": "integer"
         },
         "eta_remaining_minutes": {
+          "description": "Minutes left in the demo delivery simulation (SIM_SPEED, SIM_MAX_MINUTES). eta_minutes is the delivery estimate.",
           "type": "integer"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OrderGroup"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set for group orders; only the owner can cancel."
         },
         "id": {
           "format": "uuid",
@@ -1490,6 +1915,9 @@
         "placed_at": {
           "format": "date-time",
           "type": "string"
+        },
+        "receipt": {
+          "$ref": "#/$defs/Receipt"
         },
         "restaurant": {
           "$ref": "#/$defs/CartRestaurant"
@@ -1519,7 +1947,8 @@
         "cancelled_at",
         "cancellable",
         "timeline",
-        "delivery_address"
+        "delivery_address",
+        "receipt"
       ],
       "title": "OrderOut",
       "type": "object"

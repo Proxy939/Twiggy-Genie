@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CartBody } from "@/components/cart/cart-body";
+import { GroupChat } from "@/components/cart/group-chat";
 import { ShareCart } from "@/components/cart/share-cart";
 import { HighValueDialog } from "@/components/checkout/high-value-dialog";
 import { OrderSummary } from "@/components/checkout/order-summary";
@@ -121,6 +122,11 @@ export default function CheckoutPage() {
               <Section title="Your items">
                 <ShareCart />
                 <CartBody cart={cart} editable summary={false} addedBy={addedByMap(group)} />
+                {group?.cart_id && group.members.length > 1 && (
+                  <div className="border-t border-line-200 pt-4">
+                    <GroupChat cartId={group.cart_id} />
+                  </div>
+                )}
               </Section>
               <div className="grid gap-6 xl:grid-cols-2">
               <Section

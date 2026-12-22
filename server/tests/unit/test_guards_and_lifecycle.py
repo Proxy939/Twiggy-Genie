@@ -104,6 +104,16 @@ def test_status_is_computed_at_fixed_clock_values():
     assert lifecycle.status_at(placed, fast, None, at(1)) == "DELIVERED"
 
 
+def test_schedule_cap_scales_the_whole_timeline():
+    plain = lifecycle.build_schedule(eta_minutes=120, max_prep_minutes=30, sim_speed=1)
+    assert lifecycle.build_schedule(120, 30, 1, max_seconds=None) == plain
+    assert lifecycle.build_schedule(120, 30, 1, max_seconds=99_999) == plain  # under the cap
+    capped = lifecycle.build_schedule(120, 30, 1, max_seconds=900)
+    offsets = [capped[s] for s in lifecycle.STATUSES]
+    assert offsets == sorted(offsets) and offsets[-1] == 900
+    assert capped == pytest.approx({s: v * 900 / 7200 for s, v in plain.items()})
+
+
 @pytest.mark.parametrize(
     ("utc_hour", "slot"),
     [(0, "breakfast"), (7, "lunch"), (14, "dinner"), (18, "late_night"), (22, "late_night")],

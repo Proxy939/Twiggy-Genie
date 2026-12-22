@@ -9,7 +9,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictError, NotFoundError, RuleError
 from app.core.security import hash_token, new_token
-from app.db.models import Cart, CartItem, CartMember, Dish, Restaurant, User, UserProfile
+from app.db.models import (
+    Cart,
+    CartItem,
+    CartMember,
+    Dish,
+    Order,
+    OrderConfirmation,
+    Restaurant,
+    User,
+    UserProfile,
+)
 from app.modules.carts.guards import check_city, check_dish, check_open, check_quantity
 from app.modules.carts.service import CartState, _active_cart, cart_out, cart_state
 from app.modules.users.service import get_profile
@@ -101,6 +111,13 @@ async def _group_out(session: AsyncSession, cart: Cart, viewer_id: uuid.UUID) ->
     adders = {item.added_by_user_id for item, _ in state.lines}
     names = await _names(session, {cart.user_id, *member_ids, *adders})
     is_owner = viewer_id == cart.user_id
+    order_id = None
+    if cart.status == "converted":
+        order_id = await session.scalar(
+            select(Order.id)
+            .join(OrderConfirmation, OrderConfirmation.id == Order.confirmation_id)
+            .where(OrderConfirmation.cart_id == cart.id)
+        )
     items = [
         GroupItemOut(
             **out.model_dump(),
@@ -123,6 +140,7 @@ async def _group_out(session: AsyncSession, cart: Cart, viewer_id: uuid.UUID) ->
             GroupMember(user_id=i, name=names.get(i, "Guest"), is_owner=i == cart.user_id)
             for i in [cart.user_id, *member_ids]
         ],
+        order_id=order_id,
     )
 
 

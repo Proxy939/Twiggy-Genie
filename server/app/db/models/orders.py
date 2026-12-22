@@ -59,3 +59,7 @@ class OrderItem(Base):
     name_snapshot: Mapped[str] = mapped_column(String(120))
     unit_price_inr: Mapped[int]
     quantity: Mapped[int]
+    # Group orders: who added the line, snapshotted at placement for the receipt.
+    added_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )

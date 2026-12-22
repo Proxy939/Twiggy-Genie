@@ -295,6 +295,27 @@ export interface paths {
         patch: operations["update_group_item_api_group__cart_id__items__dish_id__patch"];
         trace?: never;
     };
+    "/api/group/{cart_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Group Messages */
+        get: operations["group_messages_api_group__cart_id__messages_get"];
+        put?: never;
+        /**
+         * Post Group Message
+         * @description Post to the group chat. A message that mentions @genie also gets Genie's reply.
+         */
+        post: operations["post_group_message_api_group__cart_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -748,6 +769,8 @@ export interface components {
              * @description The owner first, then members by join time.
              */
             members: components["schemas"]["GroupMember"][];
+            /** Order Id */
+            order_id?: string | null;
             /** Owner Name */
             owner_name: string;
             /**
@@ -765,6 +788,24 @@ export interface components {
             total_inr: number;
             /** Warnings */
             warnings: components["schemas"]["Notice"][];
+        };
+        /** GroupChatOut */
+        GroupChatOut: {
+            /**
+             * Genie Error
+             * @description Why Genie didn't answer an @genie message, if it didn't.
+             */
+            genie_error?: string | null;
+            /**
+             * Messages
+             * @description The last 100 messages, oldest first.
+             */
+            messages: components["schemas"]["GroupMessageOut"][];
+            /**
+             * Read Only
+             * @description True once the order was placed.
+             */
+            read_only: boolean;
         };
         /** GroupItemIn */
         GroupItemIn: {
@@ -815,6 +856,29 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /** GroupMessageIn */
+        GroupMessageIn: {
+            /** Body */
+            body: string;
+        };
+        /** GroupMessageOut */
+        GroupMessageOut: {
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Genie */
+            genie: boolean;
+            /** Id */
+            id: number;
+            /** Mine */
+            mine: boolean;
+            /** Sender Name */
+            sender_name: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -927,6 +991,18 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** OrderGroup */
+        OrderGroup: {
+            /**
+             * Cart Id
+             * Format: uuid
+             */
+            cart_id: string;
+            /** Is Owner */
+            is_owner: boolean;
+            /** Owner Name */
+            owner_name: string;
+        };
         /** OrderItemOut */
         OrderItemOut: {
             /** Dish Id */
@@ -947,8 +1023,13 @@ export interface components {
             delivery_address: components["schemas"]["Address"];
             /** Eta Minutes */
             eta_minutes: number;
-            /** Eta Remaining Minutes */
+            /**
+             * Eta Remaining Minutes
+             * @description Minutes left in the demo delivery simulation (SIM_SPEED, SIM_MAX_MINUTES). eta_minutes is the delivery estimate.
+             */
             eta_remaining_minutes: number;
+            /** @description Set for group orders; only the owner can cancel. */
+            group?: components["schemas"]["OrderGroup"] | null;
             /**
              * Id
              * Format: uuid
@@ -961,6 +1042,7 @@ export interface components {
              * Format: date-time
              */
             placed_at: string;
+            receipt: components["schemas"]["Receipt"];
             restaurant: components["schemas"]["CartRestaurant"];
             /** Status */
             status: string;
@@ -1060,6 +1142,64 @@ export interface components {
         QuantityIn: {
             /** Quantity */
             quantity: number;
+        };
+        /** Receipt */
+        Receipt: {
+            delivery_address: components["schemas"]["Address"];
+            /**
+             * Delivery Fee Inr
+             * @default 0
+             */
+            delivery_fee_inr: number;
+            /** Eta Minutes */
+            eta_minutes: number;
+            /** Items */
+            items: components["schemas"]["ReceiptItem"][];
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /**
+             * Payment Mode
+             * @default Pay on delivery (demo)
+             */
+            payment_mode: string;
+            /**
+             * Placed At
+             * Format: date-time
+             */
+            placed_at: string;
+            /** Placed At Ist */
+            placed_at_ist: string;
+            /** Restaurant City */
+            restaurant_city: string;
+            /** Restaurant Name */
+            restaurant_name: string;
+            /**
+             * Status
+             * @description Status when this receipt was built.
+             */
+            status: string;
+            /** Subtotal Inr */
+            subtotal_inr: number;
+            /** Total Inr */
+            total_inr: number;
+        };
+        /** ReceiptItem */
+        ReceiptItem: {
+            /** Added By Name */
+            added_by_name?: string | null;
+            /** Dish Id */
+            dish_id: string;
+            /** Line Total Inr */
+            line_total_inr: number;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Unit Price Inr */
+            unit_price_inr: number;
         };
         /** Recommendation */
         Recommendation: {
@@ -1851,6 +1991,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GroupCartOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    group_messages_api_group__cart_id__messages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cart_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupChatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_group_message_api_group__cart_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cart_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupMessageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupChatOut"];
                 };
             };
             /** @description Validation Error */

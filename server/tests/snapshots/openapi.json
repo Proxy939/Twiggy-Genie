@@ -428,6 +428,18 @@
             "title": "Members",
             "type": "array"
           },
+          "order_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
           "owner_name": {
             "title": "Owner Name",
             "type": "string"
@@ -479,6 +491,41 @@
           "members"
         ],
         "title": "GroupCartOut",
+        "type": "object"
+      },
+      "GroupChatOut": {
+        "properties": {
+          "genie_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why Genie didn't answer an @genie message, if it didn't.",
+            "title": "Genie Error"
+          },
+          "messages": {
+            "description": "The last 100 messages, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/GroupMessageOut"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "read_only": {
+            "description": "True once the order was placed.",
+            "title": "Read Only",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "messages",
+          "read_only"
+        ],
+        "title": "GroupChatOut",
         "type": "object"
       },
       "GroupItemIn": {
@@ -590,6 +637,60 @@
           "is_owner"
         ],
         "title": "GroupMember",
+        "type": "object"
+      },
+      "GroupMessageIn": {
+        "properties": {
+          "body": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "GroupMessageIn",
+        "type": "object"
+      },
+      "GroupMessageOut": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "genie": {
+            "title": "Genie",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "sender_name": {
+            "title": "Sender Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sender_name",
+          "mine",
+          "genie",
+          "body",
+          "created_at"
+        ],
+        "title": "GroupMessageOut",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -854,6 +955,30 @@
         "title": "Notice",
         "type": "object"
       },
+      "OrderGroup": {
+        "properties": {
+          "cart_id": {
+            "format": "uuid",
+            "title": "Cart Id",
+            "type": "string"
+          },
+          "is_owner": {
+            "title": "Is Owner",
+            "type": "boolean"
+          },
+          "owner_name": {
+            "title": "Owner Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cart_id",
+          "owner_name",
+          "is_owner"
+        ],
+        "title": "OrderGroup",
+        "type": "object"
+      },
       "OrderItemOut": {
         "properties": {
           "dish_id": {
@@ -908,8 +1033,20 @@
             "type": "integer"
           },
           "eta_remaining_minutes": {
+            "description": "Minutes left in the demo delivery simulation (SIM_SPEED, SIM_MAX_MINUTES). eta_minutes is the delivery estimate.",
             "title": "Eta Remaining Minutes",
             "type": "integer"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderGroup"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set for group orders; only the owner can cancel."
           },
           "id": {
             "format": "uuid",
@@ -927,6 +1064,9 @@
             "format": "date-time",
             "title": "Placed At",
             "type": "string"
+          },
+          "receipt": {
+            "$ref": "#/components/schemas/Receipt"
           },
           "restaurant": {
             "$ref": "#/components/schemas/CartRestaurant"
@@ -959,7 +1099,8 @@
           "cancelled_at",
           "cancellable",
           "timeline",
-          "delivery_address"
+          "delivery_address",
+          "receipt"
         ],
         "title": "OrderOut",
         "type": "object"
@@ -1272,6 +1413,128 @@
           "quantity"
         ],
         "title": "QuantityIn",
+        "type": "object"
+      },
+      "Receipt": {
+        "properties": {
+          "delivery_address": {
+            "$ref": "#/components/schemas/Address"
+          },
+          "delivery_fee_inr": {
+            "default": 0,
+            "title": "Delivery Fee Inr",
+            "type": "integer"
+          },
+          "eta_minutes": {
+            "title": "Eta Minutes",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReceiptItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "order_id": {
+            "format": "uuid",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "payment_mode": {
+            "default": "Pay on delivery (demo)",
+            "title": "Payment Mode",
+            "type": "string"
+          },
+          "placed_at": {
+            "format": "date-time",
+            "title": "Placed At",
+            "type": "string"
+          },
+          "placed_at_ist": {
+            "title": "Placed At Ist",
+            "type": "string"
+          },
+          "restaurant_city": {
+            "title": "Restaurant City",
+            "type": "string"
+          },
+          "restaurant_name": {
+            "title": "Restaurant Name",
+            "type": "string"
+          },
+          "status": {
+            "description": "Status when this receipt was built.",
+            "title": "Status",
+            "type": "string"
+          },
+          "subtotal_inr": {
+            "title": "Subtotal Inr",
+            "type": "integer"
+          },
+          "total_inr": {
+            "title": "Total Inr",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "order_id",
+          "placed_at",
+          "placed_at_ist",
+          "restaurant_name",
+          "restaurant_city",
+          "items",
+          "subtotal_inr",
+          "total_inr",
+          "delivery_address",
+          "eta_minutes",
+          "status"
+        ],
+        "title": "Receipt",
+        "type": "object"
+      },
+      "ReceiptItem": {
+        "properties": {
+          "added_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Added By Name"
+          },
+          "dish_id": {
+            "title": "Dish Id",
+            "type": "string"
+          },
+          "line_total_inr": {
+            "title": "Line Total Inr",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "unit_price_inr": {
+            "title": "Unit Price Inr",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dish_id",
+          "name",
+          "quantity",
+          "unit_price_inr",
+          "line_total_inr"
+        ],
+        "title": "ReceiptItem",
         "type": "object"
       },
       "Recommendation": {
@@ -2672,6 +2935,111 @@
           }
         ],
         "summary": "Update Group Item",
+        "tags": [
+          "group"
+        ]
+      }
+    },
+    "/api/group/{cart_id}/messages": {
+      "get": {
+        "operationId": "group_messages_api_group__cart_id__messages_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cart_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cart Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupChatOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Group Messages",
+        "tags": [
+          "group"
+        ]
+      },
+      "post": {
+        "description": "Post to the group chat. A message that mentions @genie also gets Genie's reply.",
+        "operationId": "post_group_message_api_group__cart_id__messages_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cart_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cart Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupMessageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupChatOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Post Group Message",
         "tags": [
           "group"
         ]

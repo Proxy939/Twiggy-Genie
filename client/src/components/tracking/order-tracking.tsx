@@ -1,10 +1,11 @@
 "use client";
 import type { ReactNode } from "react";
 import { OrderProgressBar } from "@/components/tracking/timeline";
+import { Receipt } from "@/components/tracking/receipt";
 import { TrackingMap } from "@/components/tracking/tracking-map";
 import { CarIcon, CheckIcon, UserIcon } from "@/components/ui/icons";
 import { card } from "@/components/ui/styles";
-import { etaText, rupees, statusLabel } from "@/lib/utils/format";
+import { etaText, statusLabel } from "@/lib/utils/format";
 import { arrivalWindow, partnerName } from "@/lib/utils/tracking";
 import type { Order } from "@/types/api";
 
@@ -16,16 +17,24 @@ function Arrival({ o }: { o: Order }) {
     const at = o.timeline.find((s) => s.status === "DELIVERED" && s.reached)?.at;
     return <>{at ? `Delivered at ${time(at)}` : "Delivered"}</>;
   }
+  // eta_minutes is the delivery estimate; the timeline is the sped-up demo simulation, so it is labelled as such.
+  const eta = etaText(o.eta_minutes);
   const w = arrivalWindow(o);
-  if (w) {
-    return (
-      <>
-        Arrives between <b className="font-bold text-ink-900">{time(w[0])}–{time(w[1])}</b>
-      </>
-    );
-  }
-  const eta = etaText(o.eta_remaining_minutes);
-  return <>{eta ? `Arrives in about ${eta}` : "Due now"}</>;
+  const left = etaText(o.eta_remaining_minutes);
+  return (
+    <>
+      {eta ? (
+        <>
+          Delivery estimate: <b className="font-bold text-ink-900">about {eta}</b>
+        </>
+      ) : (
+        "No delivery estimate"
+      )}
+      <span className="block text-meta text-ink-600">
+        Demo simulation: {w ? `arrives about ${time(w[0])}` : left ? `arrives in about ${left}` : "due now"}
+      </span>
+    </>
+  );
 }
 
 /**
@@ -43,8 +52,6 @@ export function OrderTracking({
   showMap?: boolean;
   children?: ReactNode;
 }) {
-  const a = order.delivery_address;
-  const addr = a.address_text ? `${a.address_text}, ${a.city}` : a.city;
   const title = statusLabel(order.status);
 
   const sheet = (
@@ -91,36 +98,7 @@ export function OrderTracking({
           </span>
         </div>
       )}
-      <div className="flex flex-col gap-3 border-t border-line-200 pt-4 text-meta">
-        <ul className="flex flex-col gap-1.5">
-          {order.items.map((i) => (
-            <li key={i.dish_id} className="flex justify-between gap-3">
-              <span className="min-w-0 text-ink-900">
-                <span className="font-semibold tabular-nums">{i.quantity} ×</span> {i.name}
-              </span>
-              <span className="shrink-0 tabular-nums text-ink-900">{rupees(i.quantity * i.unit_price_inr)}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="flex justify-between gap-3 text-body font-bold text-ink-900">
-          <span>Total</span>
-          <span className="tabular-nums">{rupees(order.total_inr)}</span>
-        </p>
-        <dl className="grid gap-2.5 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <dt className="text-ink-600">Deliver to</dt>
-            <dd className="font-semibold text-ink-900">{addr}</dd>
-          </div>
-          <div>
-            <dt className="text-ink-600">Phone</dt>
-            <dd className="font-semibold tabular-nums text-ink-900">{a.phone ?? "No phone added"}</dd>
-          </div>
-          <div>
-            <dt className="text-ink-600">Payment</dt>
-            <dd className="font-semibold text-ink-900">Pay on delivery (demo)</dd>
-          </div>
-        </dl>
-      </div>
+      <Receipt receipt={order.receipt} status={order.status} />
       {children}
     </div>
   );

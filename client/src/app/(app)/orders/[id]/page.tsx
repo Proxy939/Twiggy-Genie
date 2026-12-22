@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { GroupChat } from "@/components/cart/group-chat";
 import { AppHeader } from "@/components/layout/app-header";
 import { OrderTracking } from "@/components/tracking/order-tracking";
 import { Timeline } from "@/components/tracking/timeline";
@@ -10,7 +11,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { GenerateReveal } from "@/components/ui/generate-reveal";
 import { SparkIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";
-import { btn, btnQuiet, btnText } from "@/components/ui/styles";
+import { btn, btnQuiet, btnText, card } from "@/components/ui/styles";
 import { useLiveOrder } from "@/hooks/use-live-order";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, cancelOrder, getOrder } from "@/lib/api/client";
@@ -52,14 +53,27 @@ function Tracking({ initial }: { initial: Order }) {
               <SparkIcon width={18} height={18} className="text-saffron-500" />
               Ask Genie about this order
             </button>
+            <button type="button" onClick={() => window.print()} className={btnQuiet}>
+              Download receipt
+            </button>
             {order.cancellable && (
               <button type="button" onClick={() => setAsking(true)} className={btnQuiet}>
                 Cancel order
               </button>
             )}
           </div>
+          {order.group && !order.group.is_owner && (
+            <p className="text-meta text-ink-600">
+              {order.group.owner_name} placed this group order. Only {order.group.owner_name} can cancel it.
+            </p>
+          )}
         </OrderTracking>
       </GenerateReveal>
+      {order.group && (
+        <div className={`${card} mt-6 p-5 lg:w-7/12 lg:p-6`}>
+          <GroupChat cartId={order.group.cart_id} />
+        </div>
+      )}
 
       <Dialog open={asking} onClose={() => setAsking(false)} label="Cancel this order?" className="max-w-confirm">
         <div className="flex flex-col gap-3 p-6">

@@ -6,8 +6,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.dependencies.auth import require_user
 from app.db.session import get_session
 from app.modules.auth.service import Principal
-from app.modules.carts import group
-from app.schemas.carts import GroupCartOut, GroupItemIn, JoinIn, JoinOut, QuantityIn, ShareOut
+from app.modules.carts import group, group_chat
+from app.schemas.carts import (
+    GroupCartOut,
+    GroupChatOut,
+    GroupItemIn,
+    GroupMessageIn,
+    JoinIn,
+    JoinOut,
+    QuantityIn,
+    ShareOut,
+)
 
 router = APIRouter(tags=["group"])
 
@@ -49,6 +58,26 @@ async def view_group(
     session: AsyncSession = Depends(get_session),
 ) -> GroupCartOut:
     return await group.view_group(session, principal.user_id, cart_id)
+
+
+@router.get("/group/{cart_id}/messages")
+async def group_messages(
+    cart_id: uuid.UUID,
+    principal: Principal = Depends(require_user),
+    session: AsyncSession = Depends(get_session),
+) -> GroupChatOut:
+    return await group_chat.list_messages(session, principal.user_id, cart_id)
+
+
+@router.post("/group/{cart_id}/messages", status_code=201)
+async def post_group_message(
+    cart_id: uuid.UUID,
+    body: GroupMessageIn,
+    principal: Principal = Depends(require_user),
+    session: AsyncSession = Depends(get_session),
+) -> GroupChatOut:
+    """Post to the group chat. A message that mentions @genie also gets Genie's reply."""
+    return await group_chat.post_message(session, principal.user_id, cart_id, body.body)
 
 
 @router.post("/group/{cart_id}/items")

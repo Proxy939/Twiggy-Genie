@@ -28,3 +28,6 @@ export type GroupCart = S["GroupCartOut"];
 export type GroupItem = S["GroupItemOut"];
 export type ShareLink = S["ShareOut"];
 export type Joined = S["JoinOut"];
+export type Receipt = S["Receipt"];
+export type GroupChat = S["GroupChatOut"];
+export type GroupMessage = S["GroupMessageOut"];

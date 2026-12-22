@@ -117,6 +117,23 @@ export async function stubOrder(page: Page, order: { id: string }) {
   });
 }
 
+/** The owner adds D0001 and shares the cart; the friend joins. Returns the group cart id. */
+export async function shareAndJoin(owner: string, friend: string) {
+  await rest("/api/cart/items", owner, { dish_id: "D0001", quantity: 1 });
+  const share = await rest("/api/cart/share", owner, {});
+  await rest("/api/group/join", friend, { token: share.token });
+  return share.cart_id as string;
+}
+/** shareAndJoin, the friend adds another dish from R001, the owner places the order. */
+export async function groupOrder(owner: string, friend: string) {
+  const cartId = await shareAndJoin(owner, friend);
+  const menu = await rest("/api/restaurants/R001/menu", friend);
+  const dish = menu.dishes.find((d: { id: string; allowed_for_you: boolean }) => d.allowed_for_you && d.id !== "D0001");
+  await rest(`/api/group/${cartId}/items`, friend, { dish_id: dish.id, quantity: 1 });
+  const preview = await rest("/api/orders/preview", owner, {});
+  const order = await rest("/api/orders", owner, { confirmation_id: preview.confirmation_id });
+  return { cartId, order };
+}
 /** Creates a fresh account through REST. Returns its token and email. */
 export async function signupUser(overrides: Record<string, unknown> = {}) {
   const email = `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`;

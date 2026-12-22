@@ -95,6 +95,19 @@ async def test_intent_1_end_to_end(base_url, eval_token, mode):
         assert cancelled["status"] == "CANCELLED"
 
 
+async def test_receipt_over_mcp(base_url, eval_token):
+    async with mcp_client(base_url, eval_token(diet="veg")) as client:
+        await ok(client, "add_to_cart", {"dish_id": "D0001", "quantity": 2})
+        preview = await ok(client, "preview_order")
+        order = await ok(client, "place_order", {"confirmation_id": preview["confirmation_id"]})
+        tracked = await ok(client, "track_order", {"order_id": order["id"]})
+    for result in (order, tracked):
+        receipt = result["receipt"]
+        assert receipt["order_id"] == order["id"]
+        assert receipt["total_inr"] == preview["total_inr"] == receipt["subtotal_inr"]
+        assert [(i["dish_id"], i["quantity"]) for i in receipt["items"]] == [("D0001", 2)]
+
+
 async def test_refusals_over_mcp(base_url, eval_token):
     peanut_user = eval_token(diet="veg", allergens=["peanut"])
     async with mcp_client(base_url, peanut_user) as client:

@@ -46,6 +46,37 @@ class TimelineStep(BaseModel):
     reached: bool
 
 
+class ReceiptItem(BaseModel):
+    dish_id: str
+    name: str
+    quantity: int
+    unit_price_inr: int
+    line_total_inr: int
+    added_by_name: str | None = None
+
+
+class Receipt(BaseModel):
+    order_id: uuid.UUID
+    placed_at: datetime
+    placed_at_ist: str
+    restaurant_name: str
+    restaurant_city: str
+    items: list[ReceiptItem]
+    subtotal_inr: int
+    delivery_fee_inr: int = 0
+    total_inr: int
+    payment_mode: str = "Pay on delivery (demo)"
+    delivery_address: Address
+    eta_minutes: int
+    status: str = Field(description="Status when this receipt was built.")
+
+
+class OrderGroup(BaseModel):
+    cart_id: uuid.UUID
+    owner_name: str
+    is_owner: bool
+
+
 class OrderOut(BaseModel):
     id: uuid.UUID
     status: str
@@ -53,9 +84,16 @@ class OrderOut(BaseModel):
     items: list[OrderItemOut]
     total_inr: int
     eta_minutes: int
-    eta_remaining_minutes: int
+    eta_remaining_minutes: int = Field(
+        description="Minutes left in the demo delivery simulation (SIM_SPEED, SIM_MAX_MINUTES). "
+        "eta_minutes is the delivery estimate."
+    )
     placed_at: datetime
     cancelled_at: datetime | None
     cancellable: bool
     timeline: list[TimelineStep]
     delivery_address: Address
+    receipt: Receipt
+    group: OrderGroup | None = Field(
+        default=None, description="Set for group orders; only the owner can cancel."
+    )

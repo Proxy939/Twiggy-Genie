@@ -23,7 +23,8 @@ test("share, join, add and place a group order", async ({ page, browser }) => {
   await friend.getByLabel("Email").fill(friendUser.email);
   await friend.getByLabel("Password").fill("e2e-pass-1234");
   await friend.getByRole("button", { name: "Sign in" }).click();
-  await expect(friend).toHaveURL(/\/group\/[0-9a-f-]{36}$/);
+  // Sign-in (argon2) and join can take over 5 s when the whole suite shares one API process.
+  await expect(friend).toHaveURL(/\/group\/[0-9a-f-]{36}$/, { timeout: 15_000 });
   await expect(friend.getByRole("heading", { name: "Ravi's group order" })).toBeVisible();
   await friend.getByRole("button", { name: /^Add (?!one more)/ }).first().click();
   const shared = friend.getByRole("complementary", { name: "Shared cart" });

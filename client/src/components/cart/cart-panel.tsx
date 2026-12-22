@@ -3,6 +3,7 @@ import { rupees } from "@/lib/utils/format";
 import { itemCount, useCart } from "@/stores/cart";
 import { addedByMap, useGroup } from "@/stores/group";
 import { CartBody } from "./cart-body";
+import { GroupChat } from "./group-chat";
 import { ShareCart } from "./share-cart";
 
 /** Sticky cart column (Genie page, menu page). The caller sets visibility and width through className. */
@@ -19,6 +20,11 @@ export function CartPanel({ className = "", showCheckout = false }: { className?
       </div>
       <ShareCart />
       <CartBody cart={cart} editable showCheckout={showCheckout} addedBy={addedByMap(group)} />
+      {group?.cart_id && group.members.length > 1 && (
+        <div className="border-t border-line-200 pt-4">
+          <GroupChat cartId={group.cart_id} />
+        </div>
+      )}
     </aside>
   );
 }

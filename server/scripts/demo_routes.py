@@ -1,4 +1,4 @@
-"""Fetch 5 demo road routes per city from the public OSRM demo server, once.
+"""Fetch 5 demo road routes per city (1-2 km of road each) from the public OSRM demo server, once.
 Usage (from server/):  python scripts/demo_routes.py
 Writes client/public/routes/<city>.json. The app never calls OSRM at runtime.
 """
@@ -15,13 +15,14 @@ RAW = ROOT / "server" / "data" / "raw" / "restaurants.json"
 OUT = ROOT / "client" / "public" / "routes"
 OSRM = "https://router.project-osrm.org/route/v1/driving/{},{};{},{}?overview=full&geometries=geojson"
 BEARINGS = (20, 92, 164, 236, 308)
-DISTANCE_M = 2500
+DISTANCE_M = 900
 MAX_POINTS = 300
 MIN_DISTANCE_M = 1000
+MAX_DISTANCE_M = 2000
 
 
 def offset(lat: float, lng: float, bearing_deg: float, meters: float) -> tuple[float, float]:
-    """Point `meters` away on `bearing_deg` (flat-earth approximation, fine for 2.5 km)."""
+    """Point `meters` away on `bearing_deg` (flat-earth approximation, fine for a few km)."""
     b = math.radians(bearing_deg)
     dlat = meters * math.cos(b) / 111_320
     dlng = meters * math.sin(b) / (111_320 * math.cos(math.radians(lat)))
@@ -62,6 +63,9 @@ def main() -> int:
                 if route["distance"] < MIN_DISTANCE_M:
                     # Some demo restaurants sit offshore; both ends snap to the same street.
                     print(f"{city} {r['id']}: skipped, route only {route['distance']:.0f} m")
+                    continue
+                if route["distance"] > MAX_DISTANCE_M:
+                    print(f"{city} {r['id']}: skipped, route {route['distance']:.0f} m is too long")
                     continue
                 if len(coords) < 2:
                     sys.exit(f"{city} {r['id']}: route has fewer than 2 points")
