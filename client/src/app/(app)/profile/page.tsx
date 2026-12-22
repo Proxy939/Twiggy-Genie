@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AppHeader } from "@/components/layout/app-header";
 import { InlineAlert } from "@/components/ui/alert";
+import { GenerateReveal } from "@/components/ui/generate-reveal";
 import { btn, btnDark, btnQuiet, card } from "@/components/ui/styles";
 import { ProfileFields, toPayload, type ProfileDraft } from "@/components/ui/profile-fields";
 import { useMe } from "@/hooks/use-me";
@@ -119,7 +120,8 @@ export default function ProfilePage() {
     <div className="min-h-dvh bg-cream">
       <AppHeader me={me} />
       <main className="page-container grid items-start gap-6 pt-6 pb-section lg:grid-cols-12 lg:gap-8">
-        <section className={`${card} flex flex-col gap-5 p-5 sm:p-6 lg:col-span-7`}>
+        <GenerateReveal duration={1250} className="lg:col-span-7">
+          <section className={`${card} flex flex-col gap-5 p-5 sm:p-6`}>
           <div>
             <h1 className="text-title font-bold text-ink-900">Profile</h1>
             {me && <p className="mt-1 text-body text-ink-600">Signed in as {me.email}</p>}
@@ -140,7 +142,8 @@ export default function ProfilePage() {
           )}
 
           {error && <InlineAlert tone="error">{error}</InlineAlert>}
-        </section>
+          </section>
+        </GenerateReveal>
 
         <div className="flex flex-col gap-6 lg:col-span-5">
           <section id="orders" className={`${card} flex scroll-mt-[calc(var(--spacing-header)+1rem)] flex-col gap-3 p-5 sm:p-6`}>

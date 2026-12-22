@@ -10,6 +10,7 @@ import { CuisineTiles } from "@/components/restaurants/cuisine-tiles";
 import { OrderAgain } from "@/components/restaurants/order-again";
 import { ActiveOrderBar } from "@/components/tracking/active-order-bar";
 import { EmptyState } from "@/components/ui/alert";
+import { GenerateReveal } from "@/components/ui/generate-reveal";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -132,39 +133,45 @@ export default function HomePage() {
 function SignedOutHome() {
   return (
     <div className="flex flex-col gap-7">
-      <HomeHeroBanner signedIn={false} />
+      <GenerateReveal onceKey="home-out:hero" duration={1300}>
+        <HomeHeroBanner signedIn={false} />
+      </GenerateReveal>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <CuisineTiles />
-        <div className="flex flex-wrap items-center gap-1.5">
-          {CITIES.map((city) => (
-            <span
-              key={city}
-              className="inline-flex items-center gap-1 rounded-full border border-line-200 bg-white px-3 py-1 text-xs font-semibold text-ink-700"
-            >
-              <MapPinIcon width={12} height={12} className="text-brand-500" />
-              {city}
-            </span>
-          ))}
+      <GenerateReveal onceKey="home-out:cuisines" delay={140} duration={1200}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <CuisineTiles />
+          <div className="flex flex-wrap items-center gap-1.5">
+            {CITIES.map((city) => (
+              <span
+                key={city}
+                className="inline-flex items-center gap-1 rounded-full border border-line-200 bg-white px-3 py-1 text-xs font-semibold text-ink-700"
+              >
+                <MapPinIcon width={12} height={12} className="text-brand-500" />
+                {city}
+              </span>
+            ))}
+          </div>
         </div>
-      </div>
+      </GenerateReveal>
 
-      <section className="flex flex-col items-start justify-between gap-5 rounded-3xl border border-line-200 bg-white p-6 shadow-xs sm:flex-row sm:items-center sm:p-8">
-        <div>
-          <h2 className="font-sans text-heading font-extrabold text-ink-900">Sign in to see live restaurants near you</h2>
-          <p className="mt-1 max-w-xl text-body text-ink-600">
-            Save your city, diet, and allergies once so every menu, recommendation, and Genie order matches you automatically.
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-wrap gap-2.5">
-          <Link href="/login" className={btn}>
-            Sign in
-          </Link>
-          <Link href="/signup" className={btnQuiet}>
-            Create account
-          </Link>
-        </div>
-      </section>
+      <GenerateReveal onceKey="home-out:cta" delay={240} duration={1250}>
+        <section className="flex flex-col items-start justify-between gap-5 rounded-3xl border border-line-200 bg-white p-6 shadow-xs sm:flex-row sm:items-center sm:p-8">
+          <div>
+            <h2 className="font-sans text-heading font-extrabold text-ink-900">Sign in to see live restaurants near you</h2>
+            <p className="mt-1 max-w-xl text-body text-ink-600">
+              Save your city, diet, and allergies once so every menu, recommendation, and Genie order matches you automatically.
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2.5">
+            <Link href="/login" className={btn}>
+              Sign in
+            </Link>
+            <Link href="/signup" className={btnQuiet}>
+              Create account
+            </Link>
+          </div>
+        </section>
+      </GenerateReveal>
     </div>
   );
 }
@@ -224,60 +231,64 @@ function SignedInHome({ me }: { me: Me }) {
         {active && <ActiveOrderBar key={active.id} order={active} />}
 
         {/* Bright Editorial Hero Banner */}
-        <HomeHeroBanner city={p.city} signedIn />
+        <GenerateReveal onceKey="home:hero" duration={1350}>
+          <HomeHeroBanner city={p.city} signedIn />
+        </GenerateReveal>
 
         {/* Interactive Cuisine Medallions + Compact Filter Pills */}
-        <div className="flex flex-col gap-3">
-          <CuisineTiles
-            selected={filters.cuisine}
-            onSelect={(cuisine) => setFilters((prev) => ({ ...prev, cuisine }))}
-          />
+        <GenerateReveal onceKey="home:cuisines" delay={160} duration={1200}>
+          <div className="flex flex-col gap-3">
+            <CuisineTiles
+              selected={filters.cuisine}
+              onSelect={(cuisine) => setFilters((prev) => ({ ...prev, cuisine }))}
+            />
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div role="group" aria-label="Quick filters" className="no-scrollbar flex items-center gap-2 overflow-x-auto py-0.5">
-              <button type="button" aria-pressed={filters.fast} onClick={() => toggle("fast")} className={softChip}>
-                <ClockIcon width={13} height={13} className={filters.fast ? "text-white" : "text-brand-500"} />
-                Under 30 min
-              </button>
-              <button type="button" aria-pressed={filters.topRated} onClick={() => toggle("topRated")} className={softChip}>
-                <StarIcon width={12} height={12} className={filters.topRated ? "text-white" : "text-brand-500"} />
-                Rating 4.5+
-              </button>
-              <button type="button" aria-pressed={filters.budget} onClick={() => toggle("budget")} className={softChip}>
-                Up to ₹300
-              </button>
-              <button type="button" aria-pressed={filters.vegOnly} onClick={() => toggle("vegOnly")} className={softChip}>
-                <DietMark type="veg" />
-                Pure Veg
-              </button>
-              <button type="button" aria-pressed={filters.spicy} onClick={() => toggle("spicy")} className={softChip}>
-                <FlameIcon width={13} height={13} className={filters.spicy ? "text-white" : "text-chilli-700"} />
-                Spicy
-              </button>
-              {hasActiveFilter && (
-                <button type="button" onClick={resetFilters} className={btnText}>
-                  Clear filters
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div role="group" aria-label="Quick filters" className="no-scrollbar flex items-center gap-2 overflow-x-auto py-0.5">
+                <button type="button" aria-pressed={filters.fast} onClick={() => toggle("fast")} className={softChip}>
+                  <ClockIcon width={13} height={13} className={filters.fast ? "text-white" : "text-brand-500"} />
+                  Under 30 min
                 </button>
-              )}
-            </div>
+                <button type="button" aria-pressed={filters.topRated} onClick={() => toggle("topRated")} className={softChip}>
+                  <StarIcon width={12} height={12} className={filters.topRated ? "text-white" : "text-brand-500"} />
+                  Rating 4.5+
+                </button>
+                <button type="button" aria-pressed={filters.budget} onClick={() => toggle("budget")} className={softChip}>
+                  Up to ₹300
+                </button>
+                <button type="button" aria-pressed={filters.vegOnly} onClick={() => toggle("vegOnly")} className={softChip}>
+                  <DietMark type="veg" />
+                  Pure Veg
+                </button>
+                <button type="button" aria-pressed={filters.spicy} onClick={() => toggle("spicy")} className={softChip}>
+                  <FlameIcon width={13} height={13} className={filters.spicy ? "text-white" : "text-chilli-700"} />
+                  Spicy
+                </button>
+                {hasActiveFilter && (
+                  <button type="button" onClick={resetFilters} className={btnText}>
+                    Clear filters
+                  </button>
+                )}
+              </div>
 
-            <label className="relative shrink-0">
-              <span className="sr-only">Sort restaurants</span>
-              <select
-                value={filters.sort}
-                onChange={(e) => setFilters((prev) => ({ ...prev, sort: e.target.value as SortKey }))}
-                className={`${softChip} cursor-pointer appearance-none pr-8`}
-              >
-                {SORTS.map(([v, label]) => (
-                  <option key={v} value={v}>
-                    {`Sort: ${label}`}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon width={13} height={13} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink-600" />
-            </label>
+              <label className="relative shrink-0">
+                <span className="sr-only">Sort restaurants</span>
+                <select
+                  value={filters.sort}
+                  onChange={(e) => setFilters((prev) => ({ ...prev, sort: e.target.value as SortKey }))}
+                  className={`${softChip} cursor-pointer appearance-none pr-8`}
+                >
+                  {SORTS.map(([v, label]) => (
+                    <option key={v} value={v}>
+                      {`Sort: ${label}`}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDownIcon width={13} height={13} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink-600" />
+              </label>
+            </div>
           </div>
-        </div>
+        </GenerateReveal>
 
         {hasActiveFilter ? (
           <FilteredFeed
@@ -290,10 +301,12 @@ function SignedInHome({ me }: { me: Me }) {
         ) : (
           <>
             {/* Section 1: Based On The Type Of Food You Like (4-col airy cards) */}
-            <section>
-              <RowHeader title="Based on the food you like" href="/restaurants" />
-              <CardRow items={sortList(recommended)?.slice(0, 4) ?? null} loading={!recommended} />
-            </section>
+            <GenerateReveal onceKey="home:recommended" delay={240} duration={1250}>
+              <section>
+                <RowHeader title="Based on the food you like" href="/restaurants" />
+                <CardRow items={sortList(recommended)?.slice(0, 4) ?? null} loading={!recommended} />
+              </section>
+            </GenerateReveal>
 
             {/* Section 2: Top Rated / Trending Orders (3-card spotlight row with orange featured center card) */}
             <section>
@@ -335,7 +348,9 @@ function SignedInHome({ me }: { me: Me }) {
       </div>
 
       {/* Right Sticky Sidebar: Genie Pass + Your Address + Live Order Menu Cart */}
-      <HomeSidebar me={me} />
+      <GenerateReveal onceKey="home:sidebar" delay={180} duration={1250} className="xl:sticky xl:top-[calc(var(--spacing-header)+1rem)] xl:self-start">
+        <HomeSidebar me={me} />
+      </GenerateReveal>
     </div>
   );
 }

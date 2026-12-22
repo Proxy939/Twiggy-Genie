@@ -8,6 +8,7 @@ import { RouteDiagram } from "@/components/tracking/route-diagram";
 import { OrderProgressBar, Timeline } from "@/components/tracking/timeline";
 import { EmptyState, InlineAlert } from "@/components/ui/alert";
 import { Dialog } from "@/components/ui/dialog";
+import { GenerateReveal } from "@/components/ui/generate-reveal";
 import { SparkIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { btn, btnQuiet, btnText, card } from "@/components/ui/styles";
@@ -60,7 +61,8 @@ function Tracking({ initial }: { initial: Order }) {
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
-      <section aria-labelledby="order-title" className={`${card} ${RIGHT} flex flex-col gap-6 p-5 lg:p-6`}>
+      <GenerateReveal onceKey="order:summary" duration={1300} className={RIGHT}>
+        <section aria-labelledby="order-title" className={`${card} flex flex-col gap-6 p-5 lg:p-6`}>
         <div className="flex flex-col gap-1">
           <p className="text-meta text-ink-600">Order from {order.restaurant.name}</p>
           <h1 id="order-title" aria-live="polite" data-testid="tracking-status" className="text-title font-bold text-ink-900">
@@ -92,10 +94,13 @@ function Tracking({ initial }: { initial: Order }) {
             </button>
           )}
         </div>
-      </section>
+        </section>
+      </GenerateReveal>
 
       <div className={LEFT}>
-        <RouteDiagram status={order.status} restaurant={order.restaurant.name} address={addr} />
+        <GenerateReveal onceKey="order:route" delay={180} duration={1300}>
+          <RouteDiagram status={order.status} restaurant={order.restaurant.name} address={addr} />
+        </GenerateReveal>
         <OrderSummary
           restaurantName={order.restaurant.name}
           items={order.items.map((i) => ({ name: i.name, quantity: i.quantity, lineTotal: i.quantity * i.unit_price_inr }))}

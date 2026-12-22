@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, type RefObject } from "react";
+import { hasPlayedReveal, markPlayedReveal } from "@/components/ui/generate-reveal";
 import { SendIcon, SparkIcon } from "@/components/ui/icons";
 import { MicButton } from "@/components/voice/mic-button";
 import type { GenerateRun } from "@/lib/transitions/ui-generation.js";
@@ -26,6 +27,7 @@ export function Composer({
     const box = formRef.current;
     if (!box) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (hasPlayedReveal("genie:composer")) return;
 
     let cancelled = false;
     let run: GenerateRun | null = null;
@@ -42,9 +44,10 @@ export function Composer({
       if (document.fonts?.ready) {
         await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 600))]);
       }
-      if (cancelled || !formRef.current) return;
+      if (cancelled || !formRef.current || hasPlayedReveal("genie:composer")) return;
       const { generate } = await import("@/lib/transitions/ui-generation.js");
-      if (cancelled || !formRef.current) return;
+      if (cancelled || !formRef.current || hasPlayedReveal("genie:composer")) return;
+      markPlayedReveal("genie:composer");
       run = generate(formRef.current, {
         mode: "skeleton",
         duration: 1600,

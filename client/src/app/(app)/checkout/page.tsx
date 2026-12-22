@@ -8,6 +8,7 @@ import { OrderSummary } from "@/components/checkout/order-summary";
 import { PaymentSection } from "@/components/checkout/payment-section";
 import { AppHeader } from "@/components/layout/app-header";
 import { EmptyState, InlineAlert } from "@/components/ui/alert";
+import { GenerateReveal } from "@/components/ui/generate-reveal";
 import { MapPinIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { btn, btnText, card } from "@/components/ui/styles";
@@ -143,29 +144,31 @@ export default function CheckoutPage() {
             </div>
 
             <div aria-busy={loading} className="lg:sticky lg:top-[calc(var(--spacing-header)+1rem)] lg:col-span-5">
-              <OrderSummary
-                restaurantName={preview?.restaurant.name ?? cart?.restaurant?.name ?? ""}
-                items={lines.map((i) => ({ name: i.name, quantity: i.quantity, lineTotal: i.line_total_inr }))}
-                total={total}
-                warnings={preview?.warnings}
-              >
-                {error && (
-                  <CheckoutError
-                    error={error}
-                    onReview={reviewAgain}
-                    onRetry={preview ? () => place() : reviewAgain}
-                  />
-                )}
-                <button
-                  type="button"
-                  onClick={() => place()}
-                  disabled={!preview || loading || placing || !!error}
-                  aria-busy={loading || placing}
-                  className={`${btn} w-full tabular-nums`}
+              <GenerateReveal duration={1300}>
+                <OrderSummary
+                  restaurantName={preview?.restaurant.name ?? cart?.restaurant?.name ?? ""}
+                  items={lines.map((i) => ({ name: i.name, quantity: i.quantity, lineTotal: i.line_total_inr }))}
+                  total={total}
+                  warnings={preview?.warnings}
                 >
-                  {placing ? "Placing order…" : `Place order · ${rupees(total)}`}
-                </button>
-              </OrderSummary>
+                  {error && (
+                    <CheckoutError
+                      error={error}
+                      onReview={reviewAgain}
+                      onRetry={preview ? () => place() : reviewAgain}
+                    />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => place()}
+                    disabled={!preview || loading || placing || !!error}
+                    aria-busy={loading || placing}
+                    className={`${btn} w-full tabular-nums`}
+                  >
+                    {placing ? "Placing order…" : `Place order · ${rupees(total)}`}
+                  </button>
+                </OrderSummary>
+              </GenerateReveal>
             </div>
           </div>
         )}

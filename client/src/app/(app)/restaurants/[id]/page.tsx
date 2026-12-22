@@ -11,6 +11,7 @@ import { MenuToolbar, NO_FILTERS } from "@/components/dishes/menu-toolbar";
 import { AppHeader } from "@/components/layout/app-header";
 import { RestaurantHero } from "@/components/restaurants/restaurant-hero";
 import { EmptyState } from "@/components/ui/alert";
+import { GenerateReveal } from "@/components/ui/generate-reveal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { btn, btnText } from "@/components/ui/styles";
 import { useAddToCart } from "@/hooks/use-add-to-cart";
@@ -83,7 +84,9 @@ export default function MenuPage() {
           <MenuSkeleton />
         ) : (
           <>
-            <RestaurantHero r={r} eta={eta} />
+            <GenerateReveal onceKey="restaurant:detail" duration={1300}>
+              <RestaurantHero r={r} eta={eta} />
+            </GenerateReveal>
             <div className={`mt-8 ${REGIONS}`}>
               <MenuNav layout="rail" groups={nav} className="hidden xl:block" />
               <div className="flex min-w-0 flex-col gap-6">

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { OrderProgressBar } from "@/components/tracking/timeline";
+import { GenerateReveal } from "@/components/ui/generate-reveal";
 import { useLiveOrder } from "@/hooks/use-live-order";
 import { isFinal, rupees, statusLabel } from "@/lib/utils/format";
 import type { Order } from "@/types/api";
@@ -9,7 +10,8 @@ import type { Order } from "@/types/api";
 export function OrderStatus({ order: initial }: { order: Order }) {
   const order = useLiveOrder(initial, initial.id)!;
   return (
-    <section aria-label="Order status" className="flex flex-col gap-3 rounded-card border-2 border-ink-900 bg-white p-4 shadow-card">
+    <GenerateReveal onceKey="genie:order-status" duration={1250}>
+      <section aria-label="Order status" className="flex flex-col gap-3 rounded-card border-2 border-ink-900 bg-white p-4 shadow-card">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-body font-bold text-ink-900">{order.restaurant.name}</p>
         <span className="text-meta font-semibold tabular-nums text-ink-900">{rupees(order.total_inr)}</span>
@@ -27,6 +29,7 @@ export function OrderStatus({ order: initial }: { order: Order }) {
           Track order
         </Link>
       </div>
-    </section>
+      </section>
+    </GenerateReveal>
   );
 }

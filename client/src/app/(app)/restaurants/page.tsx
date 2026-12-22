@@ -6,6 +6,7 @@ import { AppHeader } from "@/components/layout/app-header";
 import { FILTER_KEYS, FilterBar, type Patch } from "@/components/restaurants/filter-bar";
 import { RestaurantGrid } from "@/components/restaurants/restaurant-grid";
 import { EmptyState, InlineAlert } from "@/components/ui/alert";
+import { GenerateReveal } from "@/components/ui/generate-reveal";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { btnQuiet, btnText, chip } from "@/components/ui/styles";
 import { useMe } from "@/hooks/use-me";
@@ -86,36 +87,38 @@ function RestaurantListing({ me }: { me: Me | null | undefined }) {
 
   return (
     <main className="page-container pb-section pt-8">
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <div className="min-w-0">
-          <Title>{title}</Title>
-          <div className="mt-1 flex min-h-9 items-center gap-2">
-            <p aria-live="polite" className="text-body tabular-nums text-ink-600">
-              {loading ? "Searching…" : data ? `${count} restaurant${count === 1 ? "" : "s"}${get("open_only") === "false" ? "" : " open now"}` : ""}
-            </p>
-            {FILTER_KEYS.some(get) && (
-              <button type="button" onClick={() => set(Object.fromEntries(FILTER_KEYS.map((k) => [k, null])))} className={btnText}>
-                Clear all
-              </button>
-            )}
+      <GenerateReveal duration={1200}>
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0">
+            <Title>{title}</Title>
+            <div className="mt-1 flex min-h-9 items-center gap-2">
+              <p aria-live="polite" className="text-body tabular-nums text-ink-600">
+                {loading ? "Searching…" : data ? `${count} restaurant${count === 1 ? "" : "s"}${get("open_only") === "false" ? "" : " open now"}` : ""}
+              </p>
+              {FILTER_KEYS.some(get) && (
+                <button type="button" onClick={() => set(Object.fromEntries(FILTER_KEYS.map((k) => [k, null])))} className={btnText}>
+                  Clear all
+                </button>
+              )}
+            </div>
           </div>
+          <label className="relative">
+            <span className="sr-only">Sort by</span>
+            <select
+              value={sort}
+              onChange={(e) => set({ sort: e.target.value || null })}
+              className={`${chip} cursor-pointer appearance-none pr-9`}
+            >
+              {SORTS.map(([v, label]) => (
+                <option key={v} value={v}>
+                  {`Sort: ${label}`}
+                </option>
+              ))}
+            </select>
+            <ChevronDownIcon width={14} height={14} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-900" />
+          </label>
         </div>
-        <label className="relative">
-          <span className="sr-only">Sort by</span>
-          <select
-            value={sort}
-            onChange={(e) => set({ sort: e.target.value || null })}
-            className={`${chip} cursor-pointer appearance-none pr-9`}
-          >
-            {SORTS.map(([v, label]) => (
-              <option key={v} value={v}>
-                {`Sort: ${label}`}
-              </option>
-            ))}
-          </select>
-          <ChevronDownIcon width={14} height={14} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-900" />
-        </label>
-      </div>
+      </GenerateReveal>
 
       <div className="sticky top-header z-20 -mx-gutter mt-4 mb-6 border-y-2 border-ink-900 bg-cream/95 px-gutter py-3 backdrop-blur-sm">
         <FilterBar get={get} set={set} />

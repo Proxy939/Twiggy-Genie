@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AppHeader } from "@/components/layout/app-header";
 import { AuthPhoto, AuthTabs } from "@/components/layout/auth-parts";
 import { InlineAlert } from "@/components/ui/alert";
+import { GenerateReveal } from "@/components/ui/generate-reveal";
 import { btn, card, field } from "@/components/ui/styles";
 import { ProfileFields, toPayload, type ProfileDraft } from "@/components/ui/profile-fields";
 import { setToken, signup } from "@/lib/api/client";
@@ -43,7 +44,8 @@ export default function SignupPage() {
       <main className="page-container grid gap-8 py-8 lg:grid-cols-12">
         <div className="mx-auto flex w-full max-w-lg flex-col gap-5 lg:col-span-5 lg:max-w-none xl:px-8">
           <AuthTabs active="signup" />
-          <section className={`${card} flex flex-col gap-5 p-6 sm:p-7`}>
+          <GenerateReveal duration={1250}>
+            <section className={`${card} flex flex-col gap-5 p-6 sm:p-7`}>
             <div>
               <h1 className="text-title font-bold text-ink-900">Create an account</h1>
               <p className="mt-1 text-body text-ink-600">Set your city, diet, and allergies once so every order stays safe.</p>
@@ -93,7 +95,8 @@ export default function SignupPage() {
                 Sign in
               </Link>
             </p>
-          </section>
+            </section>
+          </GenerateReveal>
         </div>
         <AuthPhoto src="/food/dosa.jpg" text="Set your diet and allergies once. Menus show what suits you." />
       </main>

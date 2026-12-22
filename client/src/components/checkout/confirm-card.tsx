@@ -1,5 +1,6 @@
 "use client";
 import { ClockIcon, MapPinIcon, StoreIcon } from "@/components/ui/icons";
+import { GenerateReveal } from "@/components/ui/generate-reveal";
 import { btn, btnQuiet } from "@/components/ui/styles";
 import { rupees } from "@/lib/utils/format";
 import type { Preview } from "@/types/api";
@@ -19,7 +20,8 @@ export function ConfirmCard({
   const a = preview.delivery_address;
   const addr = a.address_text ? `${a.address_text}, ${a.city}` : a.city;
   return (
-    <section aria-label="Order summary" className="overflow-hidden rounded-card border-2 border-ink-900 bg-white shadow-card">
+    <GenerateReveal onceKey="genie:confirm-card" variant="ui" duration={1400} reveal="fade" revealAt={820} fadeDuration={420}>
+      <section aria-label="Order summary" className="overflow-hidden rounded-card border-2 border-ink-900 bg-white shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink-900 bg-sky-50 px-4 py-3">
         <h3 className="flex items-center gap-2 text-body font-bold text-ink-900">
           <StoreIcon width={16} height={16} className="text-brand-600" />
@@ -75,6 +77,7 @@ export function ConfirmCard({
           </div>
         )}
       </div>
-    </section>
+      </section>
+    </GenerateReveal>
   );
 }

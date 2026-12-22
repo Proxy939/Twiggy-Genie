@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AppHeader } from "@/components/layout/app-header";
 import { AuthPhoto, AuthTabs } from "@/components/layout/auth-parts";
 import { InlineAlert } from "@/components/ui/alert";
+import { GenerateReveal } from "@/components/ui/generate-reveal";
 import { btn, card, field } from "@/components/ui/styles";
 import { login, setToken } from "@/lib/api/client";
 
@@ -34,7 +35,8 @@ export default function LoginPage() {
       <main className="page-container grid gap-8 py-8 lg:grid-cols-12">
         <div className="mx-auto flex w-full max-w-md flex-col gap-5 lg:col-span-5 lg:max-w-none lg:justify-center xl:px-8">
           <AuthTabs active="login" />
-          <section className={`${card} flex flex-col gap-5 p-6 sm:p-7`}>
+          <GenerateReveal duration={1250}>
+            <section className={`${card} flex flex-col gap-5 p-6 sm:p-7`}>
             <div>
               <h1 className="text-title font-bold text-ink-900">Sign in</h1>
               <p className="mt-1 text-body text-ink-600">Continue ordering with your saved city, diet, and allergy checks.</p>
@@ -77,7 +79,8 @@ export default function LoginPage() {
                 Create an account
               </Link>
             </p>
-          </section>
+            </section>
+          </GenerateReveal>
         </div>
         <AuthPhoto src="/food/thali.jpg" text="Every menu is checked against your diet and allergies." />
       </main>
