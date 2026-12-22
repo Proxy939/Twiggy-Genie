@@ -3,7 +3,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { FoodLikeCard } from "@/components/home/food-like-card";
 import { HomeHeroBanner } from "@/components/home/home-hero-banner";
-import { HomeSidebar } from "@/components/home/home-sidebar";
 import { TrendingRow } from "@/components/home/trending-row";
 import { AppHeader } from "@/components/layout/app-header";
 import { CuisineTiles } from "@/components/restaurants/cuisine-tiles";
@@ -225,15 +224,13 @@ function SignedInHome({ me }: { me: Me }) {
   const sortList = (list: SearchResult[] | null) => (list && compare ? [...list].sort(compare) : list);
 
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-      {/* Center Main Feed */}
-      <div className="flex min-w-0 flex-col gap-7">
-        {active && <ActiveOrderBar key={active.id} order={active} />}
+    <div className="flex min-w-0 flex-col gap-7">
+      {active && <ActiveOrderBar key={active.id} order={active} />}
 
-        {/* Bright Editorial Hero Banner */}
-        <GenerateReveal onceKey="home:hero" duration={1350}>
-          <HomeHeroBanner city={p.city} signedIn />
-        </GenerateReveal>
+      {/* Bright Editorial Hero Banner with inline Genie Pass diet & safety strip */}
+      <GenerateReveal onceKey="home:hero" duration={1350}>
+        <HomeHeroBanner city={p.city} profile={p} signedIn />
+      </GenerateReveal>
 
         {/* Interactive Cuisine Medallions + Compact Filter Pills */}
         <GenerateReveal onceKey="home:cuisines" delay={160} duration={1200}>
@@ -345,12 +342,6 @@ function SignedInHome({ me }: { me: Me }) {
             <OrderAgain orders={orders} />
           </>
         )}
-      </div>
-
-      {/* Right Sticky Sidebar: Genie Pass + Your Address + Live Order Menu Cart */}
-      <GenerateReveal onceKey="home:sidebar" delay={180} duration={1250} className="xl:sticky xl:top-[calc(var(--spacing-header)+1rem)] xl:self-start">
-        <HomeSidebar me={me} />
-      </GenerateReveal>
     </div>
   );
 }

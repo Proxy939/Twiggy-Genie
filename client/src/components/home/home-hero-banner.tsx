@@ -1,27 +1,30 @@
 "use client";
 import Link from "next/link";
-import { ArrowRightIcon, SparkIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, CheckIcon, SparkIcon } from "@/components/ui/icons";
 import { Photo } from "@/components/ui/photo";
+import { allergenLabel, dietLabel, rupees } from "@/lib/utils/format";
 import { openGenie } from "@/stores/genie";
+import type { Profile } from "@/types/api";
 
 /**
  * Bright editorial hero banner inspired by modern food-delivery dashboards:
- * Light warm surface, bold orange display headline, starburst "FREE delivery" badge, and circular plated food photography.
+ * Light warm surface, bold orange display headline, starburst "FREE delivery" badge,
+ * inline Genie Pass diet/safety strip for signed-in users, and circular plated food photography.
  */
-export function HomeHeroBanner({ city, signedIn }: { city?: string; signedIn: boolean }) {
+export function HomeHeroBanner({ city, profile, signedIn }: { city?: string; profile?: Profile; signedIn: boolean }) {
   return (
     <section
       aria-label="Featured menu highlight"
       className="relative overflow-hidden rounded-3xl border border-line-200 bg-linear-to-r from-white via-[#fffaf2] to-[#ffe8cc] p-6 shadow-xs sm:p-8"
     >
-      <div className="relative z-10 flex max-w-md flex-col items-start gap-3">
+      <div className="relative z-10 flex max-w-xl flex-col items-start gap-3">
         <p className="text-meta font-semibold tracking-wide text-ink-600">
           {city ? `Fresh kitchens open in ${city}` : "Deal of the day · ₹0 delivery fee"}
         </p>
         <h1 className="font-display text-title leading-[1.12] text-brand-500 sm:text-display">
           Let&apos;s explore today&apos;s menu
         </h1>
-        <p className="text-body text-ink-600">
+        <p className="max-w-md text-body text-ink-600">
           Browse top-rated restaurants near you or let Genie build a diet-safe cart in seconds.
         </p>
 
@@ -52,6 +55,37 @@ export function HomeHeroBanner({ city, signedIn }: { city?: string; signedIn: bo
             </Link>
           )}
         </div>
+
+        {/* Compact Genie Pass diet, safety & quick links bar (replaces separate right sidebar) */}
+        {signedIn && profile && (
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+            <span className="inline-flex items-center gap-1 rounded-full bg-leaf-50 px-2.5 py-1 font-bold text-leaf-700">
+              <CheckIcon width={11} height={11} />
+              {dietLabel(profile.diet)}
+            </span>
+            <span className="inline-flex items-center rounded-full border border-line-200 bg-white/90 px-2.5 py-1 font-semibold text-ink-700">
+              {profile.allergens.length > 0
+                ? `No ${profile.allergens.map(allergenLabel).join(", ")}`
+                : "No allergies set"}
+            </span>
+            <span className="inline-flex items-center rounded-full border border-line-200 bg-white/90 px-2.5 py-1 font-semibold tabular-nums text-ink-700">
+              {profile.default_budget_inr ? `Budget ${rupees(profile.default_budget_inr)}` : "₹0 delivery"}
+            </span>
+            <Link
+              href="/profile"
+              className="font-bold text-brand-600 underline-offset-2 hover:underline"
+            >
+              Edit diet
+            </Link>
+            <span aria-hidden className="text-ink-400">·</span>
+            <Link
+              href="/profile#orders"
+              className="font-bold text-ink-700 underline-offset-2 hover:text-brand-600 hover:underline"
+            >
+              Past orders
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* Playful orange starburst "FREE delivery" badge */}
