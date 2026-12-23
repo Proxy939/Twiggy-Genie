@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { GroupChat } from "@/components/cart/group-chat";
 import { AppHeader } from "@/components/layout/app-header";
 import { OrderTracking } from "@/components/tracking/order-tracking";
+import { ReceiptPrinter } from "@/components/tracking/receipt-printer";
 import { Timeline } from "@/components/tracking/timeline";
 import { EmptyState, InlineAlert } from "@/components/ui/alert";
 import { Dialog } from "@/components/ui/dialog";
@@ -24,6 +25,7 @@ function Tracking({ initial }: { initial: Order }) {
   const [asking, setAsking] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelErr, setCancelErr] = useState("");
+  const [printing, setPrinting] = useState(false);
 
   const order = cancelled ?? live;
 
@@ -53,7 +55,7 @@ function Tracking({ initial }: { initial: Order }) {
               <SparkIcon width={18} height={18} className="text-saffron-500" />
               Ask Genie about this order
             </button>
-            <button type="button" onClick={() => window.print()} className={btnQuiet}>
+            <button type="button" onClick={() => setPrinting(true)} className={btnQuiet}>
               Download receipt
             </button>
             {order.cancellable && (
@@ -74,6 +76,23 @@ function Tracking({ initial }: { initial: Order }) {
           <GroupChat cartId={order.group.cart_id} />
         </div>
       )}
+
+      <Dialog open={printing} onClose={() => setPrinting(false)} label="Your receipt" className="max-w-confirm">
+        <div className="flex flex-col items-center gap-4 p-6">
+          <h2 className="self-start text-heading font-bold text-ink-900">Your receipt</h2>
+          <ReceiptPrinter receipt={order.receipt} status={order.status} />
+          <p className="text-meta text-ink-600">Drag the receipt down to tear it off.</p>
+          <div className="flex flex-wrap items-center justify-end gap-2 self-stretch">
+            <button type="button" onClick={() => setPrinting(false)} className={btnText}>
+              Close
+            </button>
+            {/* Prints the page's receipt section (see @media print in globals.css); the browser offers Save as PDF. */}
+            <button type="button" onClick={() => window.print()} className={btn}>
+              Save as PDF
+            </button>
+          </div>
+        </div>
+      </Dialog>
 
       <Dialog open={asking} onClose={() => setAsking(false)} label="Cancel this order?" className="max-w-confirm">
         <div className="flex flex-col gap-3 p-6">
