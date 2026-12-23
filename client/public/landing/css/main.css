@@ -14,3 +14,6 @@
 .block-stripes__overlay-images img:first-of-type{transform:rotate(-4deg)}
 .block-stripes__overlay-images img:last-of-type{transform:rotate(4deg)}
 .block-text-image__image img{object-fit:cover;border-radius:28px;border:4px solid #2b2a27;box-shadow:0 12px 0 #2b2a27}
+
+/* Phones: show the whole 16:9 hero video at full width instead of cropping it to cover the tall screen. */
+@media (max-width: 639px){.block-hero-home .swiper-slide iframe{width:100vw;height:56.25vw;top:40%}}

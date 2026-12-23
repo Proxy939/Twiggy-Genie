@@ -27,7 +27,7 @@ export default function LandingLayout({ children }: { children: ReactNode }) {
             __html: `fetch(${JSON.stringify(API_URL + "/api/health/ready")},{mode:"no-cors",cache:"no-store"}).catch(function(){})`,
           }}
         />
-        <link rel="stylesheet" id="twiggy-landing-css" href="/landing/css/main.css?v=2" media="all" />
+        <link rel="stylesheet" id="twiggy-landing-css" href="/landing/css/main.css?v=3" media="all" />
         <link rel="icon" href="/landing/images/favicon.svg" type="image/svg+xml" />
       </head>
       <body className="home page" suppressHydrationWarning>
