@@ -185,7 +185,7 @@ export default function ProfilePage() {
             )}
           </section>
 
-          <section className={`${card} flex flex-col gap-4 p-5 sm:p-6`}>
+          <section id="mcp" className={`${card} flex scroll-mt-[calc(var(--spacing-header)+1rem)] flex-col gap-4 p-5 sm:p-6`}>
             <div>
               <h2 className="text-subhead font-bold text-ink-900">Use Twiggy from Claude, Cursor or Inspector</h2>
               <p className="mt-1 text-meta text-ink-600">

@@ -50,7 +50,8 @@ export function AppHeader({ me }: { me: Me | null | undefined }) {
                       key={href}
                       href={href}
                       aria-current={path.startsWith(href) ? "page" : undefined}
-                      className="inline-flex min-h-10 items-center rounded-full px-3.5 font-display text-body uppercase tracking-wide text-ink-900 transition-colors hover:bg-surface-100 aria-[current=page]:border-2 aria-[current=page]:border-ink-900 aria-[current=page]:bg-sky-500 aria-[current=page]:text-white"
+                      // Genie is always blue so it stands out; the current page also gets the dark border.
+                      className={`inline-flex min-h-10 items-center rounded-full px-3.5 font-display text-body uppercase tracking-wide transition-colors ${href === "/genie" ? "bg-sky-500 text-white hover:bg-sky-600" : "text-ink-900 hover:bg-surface-100"} aria-[current=page]:border-2 aria-[current=page]:border-ink-900 aria-[current=page]:bg-sky-500 aria-[current=page]:text-white`}
                     >
                       {label}
                     </Link>

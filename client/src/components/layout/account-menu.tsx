@@ -31,6 +31,7 @@ export function AccountMenu({ me }: { me: Me }) {
   const links: [string, string, string?][] = [
     ["/profile", "Profile"],
     ["/orders", "Orders"],
+    ["/profile#mcp", "Connect via MCP (Claude, Cursor)"],
     ["/home", "Home", "xl:hidden"],
     ["/restaurants", "Restaurants", "xl:hidden"],
     ["/genie", "Genie", "xl:hidden"],
