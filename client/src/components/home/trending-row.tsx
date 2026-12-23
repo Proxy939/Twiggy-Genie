@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRightIcon, StarIcon } from "@/components/ui/icons";
 import { Photo } from "@/components/ui/photo";
 import { Skeleton } from "@/components/ui/skeleton";
+import { mobileRail } from "@/components/ui/styles";
 import { restaurantPhoto } from "@/lib/images";
 import { etaText, priceBand } from "@/lib/utils/format";
 import type { SearchResult } from "@/types/api";
@@ -13,7 +14,7 @@ import type { SearchResult } from "@/types/api";
 export function TrendingRow({ items, city }: { items: SearchResult[] | null; city: string }) {
   if (!items) {
     return (
-      <div aria-hidden className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div aria-hidden className={`grid grid-cols-1 gap-4 md:grid-cols-3 ${mobileRail}`}>
         {[0, 1, 2].map((i) => (
           <Skeleton key={i} className="h-36 rounded-2xl" />
         ))}
@@ -26,7 +27,7 @@ export function TrendingRow({ items, city }: { items: SearchResult[] | null; cit
   const used = new Set<string>();
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+    <div className={`grid grid-cols-1 gap-4 md:grid-cols-3 ${mobileRail}`}>
       {topThree.map((r, i) => {
         const featured = i === 1 && topThree.length >= 2;
         const photo = restaurantPhoto(r.id, r.cuisine, used);

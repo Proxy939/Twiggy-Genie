@@ -22,3 +22,6 @@ export const card = "rounded-card border-2 border-ink-900 bg-white shadow-card";
 // grid-cols-1 is minmax(0, 1fr): without it a long truncated line widens the phone column past the screen.
 export const cardGrid = "grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5";
 export const popoverPanel = "rounded-card border-2 border-ink-900 bg-white shadow-pop animate-fade-in";
+// Phones only (below sm): a grid becomes one swipeable row; sm and up keep the grid untouched.
+export const mobileRail =
+  "no-scrollbar max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:overflow-x-auto max-sm:scroll-px-4 max-sm:px-4 max-sm:pb-2 max-sm:*:w-[78%] max-sm:*:shrink-0 max-sm:*:snap-start";

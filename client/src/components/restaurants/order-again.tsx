@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Photo } from "@/components/ui/photo";
 import { SectionHeader } from "@/components/ui/section-header";
+import { mobileRail } from "@/components/ui/styles";
 import { dishPhoto } from "@/lib/images";
 import { rupees } from "@/lib/utils/format";
 import type { Order } from "@/types/api";
@@ -20,7 +21,7 @@ export function OrderAgain({ orders }: { orders: Order[] }) {
   return (
     <section>
       <SectionHeader title="Order again" description="Your last order from each place" />
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+      <ul className={`grid gap-4 ${mobileRail} sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5`}>
         {latest.map((o) => (
           <li key={o.id}>
             <Link

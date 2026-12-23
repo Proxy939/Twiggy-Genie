@@ -21,7 +21,7 @@ import {
   StarIcon,
 } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";
-import { btn, btnQuiet, btnText } from "@/components/ui/styles";
+import { btn, btnQuiet, btnText, mobileRail } from "@/components/ui/styles";
 import { useMe } from "@/hooks/use-me";
 import { listOrders, searchRestaurants } from "@/lib/api/client";
 import { restaurantPhoto } from "@/lib/images";
@@ -94,7 +94,7 @@ function CardRow({
 }) {
   if (loading || !items) {
     return (
-      <div aria-hidden className={`grid gap-4 ${cols}`}>
+      <div aria-hidden className={`grid gap-4 ${cols} ${mobileRail}`}>
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="flex flex-col gap-2 rounded-2xl border border-line-200 bg-white p-2.5">
             <Skeleton className="aspect-4/3 rounded-xl" />
@@ -107,7 +107,7 @@ function CardRow({
   }
   const used = new Set<string>();
   return (
-    <div className={`grid gap-4 ${cols}`}>
+    <div className={`grid gap-4 ${cols} ${mobileRail}`}>
       {items.map((r) => {
         const photo = restaurantPhoto(r.id, r.cuisine, used);
         used.add(photo);
