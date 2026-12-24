@@ -35,14 +35,17 @@ export function TrackingMap({ order, chat = false, className = "" }: { order: Or
   const figure = useRef<HTMLElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const latest = useRef(order);
+  const restart = useRef(() => {});
   useEffect(() => {
     latest.current = order;
+    restart.current(); // a status change can start or stop the car
   }, [order]);
   const city = order.delivery_address.city;
   const id = order.id;
 
   useEffect(() => {
     const fig = figure.current!;
+    fig.dataset.animating = "false";
     let stopped = false;
     let map: import("maplibre-gl").Map | undefined;
     let car: import("maplibre-gl").Marker | undefined;
@@ -51,14 +54,46 @@ export function TrackingMap({ order, chat = false, className = "" }: { order: Or
     const roots: Root[] = [];
     let coords: Coord[] = [];
     let lastWrite = 0;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Only OUT_FOR_DELIVERY moves the car; every other status is a fixed point.
+    const moving = () => latest.current.status === "OUT_FOR_DELIVERY";
 
     const tick = () => {
       const p = progress(latest.current, Date.now());
       if (coords.length) car?.setLngLat(pointAlong(coords, p));
       const now = Date.now();
-      if (now - lastWrite >= 1000) {
+      if (now - lastWrite >= 1000 || !moving()) {
         fig.dataset.progress = p.toFixed(2);
         lastWrite = now;
+      }
+    };
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      clearInterval(timer);
+      frame = 0;
+      timer = undefined;
+      fig.dataset.animating = "false";
+    };
+    const start = () => {
+      tick();
+      if (!car || stopped || !moving()) {
+        if (!frame && !timer) fig.dataset.animating = "false";
+        return;
+      }
+      if (frame || timer) return;
+      fig.dataset.animating = "true";
+      if (reduced) {
+        timer = setInterval(() => {
+          tick();
+          if (!moving() || stopped) stop();
+        }, 10_000);
+      } else {
+        const loop = () => {
+          tick();
+          if (moving() && !stopped) frame = requestAnimationFrame(loop);
+          else stop();
+        };
+        frame = requestAnimationFrame(loop);
       }
     };
 
@@ -70,18 +105,7 @@ export function TrackingMap({ order, chat = false, className = "" }: { order: Or
       const route = pick(id, routes);
       coords = route.coordinates;
       fig.dataset.route = String(routes.indexOf(route));
-
-      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduced) {
-        tick();
-        timer = setInterval(tick, 10_000);
-      } else {
-        const loop = () => {
-          tick();
-          frame = requestAnimationFrame(loop);
-        };
-        loop();
-      }
+      tick(); // progress is set even when the map fails to start
 
       try {
         const { Map, Marker, LngLatBounds, setWorkerUrl } = await import("maplibre-gl");
@@ -116,6 +140,8 @@ export function TrackingMap({ order, chat = false, className = "" }: { order: Or
         new Marker({ element: markerEl("store", roots) }).setLngLat(coords[0]).addTo(map);
         new Marker({ element: markerEl("home", roots) }).setLngLat(coords[coords.length - 1]).addTo(map);
         car = new Marker({ element: markerEl("car", roots) }).setLngLat(pointAlong(coords, progress(latest.current, Date.now()))).addTo(map);
+        restart.current = start;
+        start();
       } catch {
         // No WebGL (or the map failed to start): the figure, caption and data attributes stay.
       }
@@ -123,8 +149,8 @@ export function TrackingMap({ order, chat = false, className = "" }: { order: Or
 
     return () => {
       stopped = true;
-      cancelAnimationFrame(frame);
-      clearInterval(timer);
+      stop();
+      restart.current = () => {};
       map?.remove();
       // Unmount the marker icons after this commit; unmounting a root during a React render warns.
       setTimeout(() => roots.forEach((r) => r.unmount()));

@@ -36,9 +36,7 @@ class Order(Base):
     )
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"))
-    confirmation_id: Mapped[str] = mapped_column(
-        ForeignKey("order_confirmations.id"), unique=True
-    )
+    confirmation_id: Mapped[str] = mapped_column(ForeignKey("order_confirmations.id"), unique=True)
     total_inr: Mapped[int]
     eta_minutes: Mapped[int] = mapped_column(SmallInteger)
     # Status is computed from placed_at + schedule (minute offsets per status), never stored.

@@ -10,10 +10,31 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-RESTAURANT_FIELDS = {"id", "name", "city", "cuisine", "description", "lat", "lng",
-                     "rating", "open_hours", "is_open", "price_band"}
-DISH_FIELDS = {"id", "restaurant_id", "name", "veg_type", "jain_friendly", "spice_level",
-               "allergens", "price", "prep_minutes", "rating"}
+RESTAURANT_FIELDS = {
+    "id",
+    "name",
+    "city",
+    "cuisine",
+    "description",
+    "lat",
+    "lng",
+    "rating",
+    "open_hours",
+    "is_open",
+    "price_band",
+}
+DISH_FIELDS = {
+    "id",
+    "restaurant_id",
+    "name",
+    "veg_type",
+    "jain_friendly",
+    "spice_level",
+    "allergens",
+    "price",
+    "prep_minutes",
+    "rating",
+}
 
 
 def check(label: str, rows: list[dict], required: set[str], errors: list[str]) -> None:

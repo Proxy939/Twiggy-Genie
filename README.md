@@ -66,7 +66,7 @@ Diet, allergens, city, open restaurants, the confirmation step and the ₹2,000 
 
 <img src=".github/assets/readme/a1-genie-recommendations.webp" alt="Genie page with recommendation cards and Genie's explanation of the top pick" width="100%">
 
-Ask in your own words, for example "best chicken biryani near me". Genie calls `search_restaurants` and gets back a ranked shortlist: a top pick and up to four alternatives. Each card shows the dish, restaurant, price, rating, ETA and spice level, with an **Add** button. Every card has already passed your diet, allergen, city and open-restaurant rules, so a blocked dish can never appear. When no dish matches exactly, Genie says so and offers the closest matches, as in this Chennai example. The left panel shows the profile Genie uses, and the composer has a **Reasoning** switch.
+Ask in your own words, for example "best chicken biryani near me". Genie calls `search_restaurants` and gets back a ranked shortlist: a top pick and up to four alternatives. Each card shows the dish, restaurant, price, rating, ETA and spice level, with an **Add** button. Every card has already passed your diet, allergen, city and open-restaurant rules, so a blocked dish can never appear. When no dish matches exactly, Genie says so and offers the closest matches, as in this Chennai example. If no dish in the city matches every word of the request, the cards are labelled **Closest matches** instead of **Top pick**. The left panel shows the profile Genie uses, and the composer has a **Reasoning** switch.
 
 ### Live cart and tool trace
 
@@ -76,9 +76,9 @@ Each tool call streams into the chat as a step you can expand to see its input a
 
 ### Check out inside the chat
 
-<img src=".github/assets/readme/a3-genie-checkout-dialog.webp" alt="In-chat checkout dialog with delivery address, phone, Pay on delivery, items and total" width="100%">
+<img src=".github/assets/readme/a3-genie-checkout-dialog.webp" alt="In-chat checkout card with delivery address, phone, Pay on delivery, items and total" width="100%">
 
-When you say you are done, Genie calls `preview_order`, and a checkout dialog opens in the chat. It shows the delivery address, phone number (you can edit both), the payment mode, the items, the total and the ETA. Payment is "Pay on delivery" and no money is taken, because this is a demo. Nothing is ordered until you press **Place order** or reply "yes".
+When you say you are done, Genie calls `preview_order`, and a checkout card appears in the chat. It shows the delivery address, phone number (you can edit both), the payment mode, the items, the total and the ETA. The phone number comes from your profile and is never sent to the AI model. **Place order** waits until any edit you made is saved. Payment is "Pay on delivery" and no money is taken, because this is a demo. Nothing is ordered until you press **Place order** or reply "yes".
 
 ### Confirm and track in the chat
 
@@ -469,17 +469,16 @@ Each ✅ point names the code or test that backs it. ⚠️ marks something part
 
 ### Bonus (+30)
 
-- ✅ **Voice in and out in 11 Indian languages** through Sarvam Saaras (speech to text with language detection) and Bulbul (text to speech), with the Off / Browser / Genie voice toggle (`app/api/routes/voice.py`, `client/src/lib/ai/voice.ts`).
+- ✅ **Added Voice in and out for 11 Indian languages**
 - ✅ **Hinglish:** Genie replies in the language and script of your last message, with a server-side language hint and a Hinglish eval suite (`reply_language` in `app/agent/prompts/genie.py`, `test_reply_language_hint`, `server/evals/hinglish.json`).
 - ✅ **Group orders** with a share link, member tracking and a group chat with `@genie` (`app/modules/carts/group.py`, `app/modules/carts/group_chat.py`, `test_share_join_and_revoke`, `test_member_tracks_group_order_read_only`, `test_group_chat_and_genie`).
 - ✅ **Time-of-day suggestions:** search ranks dishes by the IST meal slot, and Genie gets the time of day (`meal_slot` in `app/modules/search/service.py`, `test_meal_slot_uses_ist`).
-- ✅ **Hybrid recommendations:** keyword plus embedding retrieval, a weighted score (relevance, ratings, ETA, budget fit, past orders) and MMR diversity, each pick with a factual reason (`app/modules/search/ranker.py`, `tests/unit/test_ranker.py`, `test_best_chicken_biryani_shortlist_is_diverse_and_explained`).
+- ✅ **Hybrid recommendations:** keyword plus embedding retrieval, a weighted score (relevance, ratings, ETA, budget fit, past orders) and MMR diversity that prefers other restaurants without forbidding a much stronger repeat, each pick with a factual reason (`app/modules/search/ranker.py`, `tests/unit/test_ranker.py`, `test_best_chicken_biryani_shortlist_is_diverse_and_explained`).
 - ✅ **G1 streaming tool trace:** text, tool steps, cart and order updates stream into the chat (`app/api/routes/chat.py`).
 - ✅ **G2 "your usual" memory** from real past orders, never from chat logs (`app/agent/memory/usual.py`).
 - ✅ **G3 live tracking on a real map** with MapLibre and pre-fetched road routes (`client/src/components/tracking/`, `test_demo_routes_are_1_to_2_km`).
-- ✅ **In-chat checkout dialog** with address, phone and Pay on delivery (`client/src/components/checkout/confirm-card.tsx`).
+- ✅ **In-chat checkout card** with address, phone and Pay on delivery (`client/src/components/checkout/confirm-card.tsx`).
 - ✅ **Receipts** in the web app and over MCP (`test_receipt_over_mcp`, `test_receipt_matches_preview_and_order`).
 - ✅ **Chat history across devices** (`test_history_and_state_survive_a_new_login`).
-- ✅ **Reasoning on/off switch** for Sarvam (`test_reasoning_switch_reaches_sarvam`).
+- ✅ **Reasoning on/off switch** for Sarvam (`test_reasoning_switch_reaches_sarvam`). keep it off by default as it still performs better.
 - ✅ **Gemini fallback** on timeouts, connection errors, 429, 5xx and exhausted credit only (`app/ai/providers/base.py`, `test_fallback_policy`).
-- ✅ **Desktop web UI** with a layout inspired by DoorDash, built with its own branding and art.

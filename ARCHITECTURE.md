@@ -170,11 +170,11 @@ Tests cover each layer, and the eval runner has an 8-case `injection` suite.
 
 ## Recommendation ranker
 
-`search_restaurants` returns a `top_pick` and up to four `alternatives`. The ranker (`app/modules/search/ranker.py`) is pure Python with no I/O, and it only ever sees candidates that already passed every hard rule.
+The Genie and MCP `search_restaurants` tools return a `top_pick` and up to four `alternatives`. REST browsing (home, typeahead, `/restaurants`) skips the shortlist unless it sends `?recommend=true`, so it never calls the embedding API. Queries are capped at 100 characters. The ranker (`app/modules/search/ranker.py`) is pure Python with no I/O, and it only ever sees candidates that already passed every hard rule.
 
-1. **Retrieve:** keyword hits on dish name, cuisine and restaurant name, plus the 40 nearest dishes by embedding similarity to the query. Embeddings come from Sarvam (`SARVAM_EMBED_MODEL`), and `scripts/embed_dishes.py` fills them. Without a query vector, ranking falls back to keywords only.
-2. **Score:** relevance 0.40, dish rating 0.15, restaurant rating 0.10, ETA 0.15, budget fit 0.10, and taste from past orders 0.10.
-3. **Diversify:** MMR over the best 20, with λ = 0.7. It picks one dish per restaurant while other restaurants remain, and among close scores it prefers a different price band or spice level.
+1. **Retrieve:** keyword hits on dish name and cuisine, plus the 40 nearest dishes by embedding similarity to the query. Embeddings come from Sarvam (`SARVAM_EMBED_MODEL`), and `scripts/embed_dishes.py` fills them from the dish text without the restaurant name, so a dessert at a restaurant called "Biryani Express" doesn't match "biryani". A malformed embedding response counts as unavailable. Without a query vector, ranking falls back to keywords only.
+2. **Score:** relevance 0.40, dish rating 0.15, restaurant rating 0.10, ETA 0.15, budget fit 0.10, and taste from past orders 0.10. Ratings are min-max scaled over the candidates, like ETA. Taste is 1.0 for a dish you ordered before, 0.6 for a restaurant you ordered from and 0.3 for a cuisine you ordered.
+3. **Diversify:** MMR over the best 20, with λ = 0.7. A second dish from a restaurant already on the shortlist pays a 0.1 penalty, so other restaurants win at close scores but a much stronger match from the same restaurant can still get in. Among close scores it also prefers a different price band or spice level.
 4. **Explain:** each pick gets a factual reason built from its data, for example "rated 4.5 · 33 min · ₹228 · hot · within your ₹400 budget".
 
 Search also boosts dishes that suit the IST meal slot (breakfast, lunch, dinner, late night) when `TIME_OF_DAY_RANKING` is on.
@@ -350,7 +350,7 @@ Each ✅ point names the code or test that backs it. ⚠️ marks something part
 - ✅ Time-of-day suggestions by IST meal slot.
 - ✅ Hybrid recommendations: keyword plus embedding retrieval, weighted scoring and MMR diversity.
 - ✅ G1 streaming tool trace, G2 "your usual" memory and G3 live tracking on a real map.
-- ✅ In-chat checkout dialog.
+- ✅ In-chat checkout card.
 - ✅ Receipts in the web app and over MCP (`test_receipt_over_mcp`).
 - ✅ Chat history across devices (`test_history_and_state_survive_a_new_login`).
 - ✅ Reasoning on/off switch (`test_reasoning_switch_reaches_sarvam`).

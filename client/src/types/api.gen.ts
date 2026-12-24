@@ -2393,6 +2393,8 @@ export interface operations {
                 veg_only?: boolean;
                 open_only?: boolean;
                 limit?: number;
+                /** @description Also return top_pick and alternatives (Genie's ranked shortlist). Browsing screens leave it off. */
+                recommend?: boolean;
             };
             header?: never;
             path?: never;

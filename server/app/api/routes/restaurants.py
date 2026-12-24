@@ -22,6 +22,11 @@ async def search_restaurants(
     veg_only: bool = False,
     open_only: bool = True,
     limit: int = Query(default=8, ge=1, le=20),
+    recommend: bool = Query(
+        default=False,
+        description="Also return top_pick and alternatives (Genie's ranked shortlist). "
+        "Browsing screens leave it off.",
+    ),
     principal: Principal = Depends(require_user),
     session: AsyncSession = Depends(get_session),
 ) -> SearchOut:
@@ -38,4 +43,5 @@ async def search_restaurants(
         veg_only=veg_only,
         open_only=open_only,
         limit=limit,
+        recommend=recommend,
     )

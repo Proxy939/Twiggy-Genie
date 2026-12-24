@@ -12,7 +12,7 @@ const Spinner = () => (
 );
 
 /** One recommended dish with its own Add (REST addToCart, same guards as the menu) and replace-cart choice. */
-function RecCard({ d, top = false }: { d: Recommendation; top?: boolean }) {
+function RecCard({ d, top = false, partial = false }: { d: Recommendation; top?: boolean; partial?: boolean }) {
   const { add, busyId, pending, confirmReplace, cancelReplace } = useAddToCart(d.restaurant_name);
   const busy = busyId === d.id;
   const eta = etaText(d.eta_minutes);
@@ -29,7 +29,7 @@ function RecCard({ d, top = false }: { d: Recommendation; top?: boolean }) {
         className={`shrink-0 border-ink-900 ${top ? "aspect-dish border-b-2 @md:w-2/5 @md:border-r-2 @md:border-b-0" : "aspect-banner border-b-2"}`}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-4">
-        {top && <p className="text-meta font-bold text-brand-600">Top pick</p>}
+        {top && <p className="text-meta font-bold text-brand-600">{partial ? "Closest match" : "Top pick"}</p>}
         <h4 className={`flex items-start gap-2 font-bold text-ink-900 ${top ? "text-subhead" : "text-body"}`}>
           <span className="mt-1">
             <DietMark type={d.veg_type} />
@@ -79,11 +79,11 @@ function RecCard({ d, top = false }: { d: Recommendation; top?: boolean }) {
   );
 }
 
-/** Genie's shortlist from search_restaurants: the top pick, then the other options. */
-export function RecCards({ top, alternatives }: { top: Recommendation; alternatives: Recommendation[] }) {
+/** Genie's shortlist from search_restaurants: the top pick, then the other options. `partial`: no dish matched every word. */
+export function RecCards({ top, alternatives, partial = false }: { top: Recommendation; alternatives: Recommendation[]; partial?: boolean }) {
   return (
-    <section aria-label="Recommended dishes" className="@container flex flex-col gap-3">
-      <RecCard d={top} top />
+    <section aria-label={partial ? "Closest matches" : "Recommended dishes"} className="@container flex flex-col gap-3">
+      <RecCard d={top} top partial={partial} />
       {alternatives.length > 0 && (
         <>
           <p className="text-meta font-semibold text-ink-700">Other options</p>

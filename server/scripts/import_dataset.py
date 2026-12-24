@@ -43,8 +43,10 @@ async def run(raw: Path) -> int:
     }
     if not errors:
         # Descriptions go in byte-for-byte, injection text included; only `price` is renamed.
-        dish_rows = [{**{k: v for k, v in d.items() if k != "price"}, "price_inr": d["price"]}
-                     for d in dishes]
+        dish_rows = [
+            {**{k: v for k, v in d.items() if k != "price"}, "price_inr": d["price"]}
+            for d in dishes
+        ]
         counts = {
             "restaurants": await upsert(Restaurant, restaurants),
             "dishes": await upsert(Dish, dish_rows),

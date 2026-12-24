@@ -185,8 +185,7 @@ async def add_group_item(
     has_items = await session.scalar(select(exists().where(CartItem.cart_id == cart.id)))
     if has_items and cart.restaurant_id != dish.restaurant_id:
         raise RuleError(
-            "This group cart holds dishes from another restaurant. "
-            "Add dishes from the same menu.",
+            "This group cart holds dishes from another restaurant. Add dishes from the same menu.",
             "E_MIXED_RESTAURANT",
             {"cart_restaurant_id": cart.restaurant_id, "dish_restaurant_id": dish.restaurant_id},
         )

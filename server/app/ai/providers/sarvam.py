@@ -74,9 +74,15 @@ async def embed(texts: list[str]) -> tuple[list[list[float]], int]:
             "E_EMBEDDINGS",
             {"provider_status": response.status_code},
         )
-    body = response.json()
-    vectors = [d["embedding"] for d in sorted(body["data"], key=lambda d: d["index"])]
-    return vectors, body.get("usage", {}).get("prompt_tokens", 0)
+    try:
+        body = response.json()
+        vectors = [d["embedding"] for d in sorted(body["data"], key=lambda d: d["index"])]
+        tokens = body.get("usage", {}).get("prompt_tokens", 0)
+    except (ValueError, KeyError, TypeError):
+        raise UnavailableError("The embedding service is unavailable.", "E_EMBEDDINGS") from None
+    if len(vectors) != len(texts):
+        raise UnavailableError("The embedding service is unavailable.", "E_EMBEDDINGS")
+    return vectors, tokens
 
 
 async def transcribe(audio: bytes, filename: str, content_type: str, language: str | None) -> dict:

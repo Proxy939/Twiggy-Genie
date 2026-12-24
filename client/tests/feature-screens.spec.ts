@@ -37,7 +37,7 @@ test("capture the feature views", async ({ page }) => {
   test.setTimeout(600_000);
   const { token } = await signupUser({ diet: "nonveg", address_text: "14 Residency Road", phone: "98765 43210" });
   const order = await placeOrder(token);
-  const found = await rest(`/api/restaurants?q=${encodeURIComponent("chicken biryani")}`, token);
+  const found = await rest(`/api/restaurants?q=${encodeURIComponent("chicken biryani")}&recommend=true`, token);
   await signedIn(page, token);
 
   type View = { name: string; path: string; map: boolean; prepare: () => Promise<void> };
@@ -51,7 +51,7 @@ test("capture the feature views", async ({ page }) => {
           fulfillStream(route, [...tool("c1", "search_restaurants", { query: "chicken biryani" }, found), ...text("t1", "Here are a few picks near you.")]),
         );
         await ask(page, "best chicken biryani near me");
-        await expect(page.getByRole("region", { name: "Recommended dishes" })).toBeVisible();
+        await expect(page.getByRole("region", { name: /Recommended dishes|Closest matches/ })).toBeVisible();
       },
     },
     {
@@ -61,7 +61,7 @@ test("capture the feature views", async ({ page }) => {
       prepare: async () => {
         await stubChat(page, token);
         await ask(page, "something spicy under 300");
-        await expect(page.getByRole("dialog", { name: "Checkout" }).getByRole("button", { name: "Place order" })).toBeVisible();
+        await expect(page.getByRole("region", { name: "Checkout" }).getByRole("button", { name: "Place order" })).toBeVisible();
       },
     },
     {
@@ -71,7 +71,7 @@ test("capture the feature views", async ({ page }) => {
       prepare: async () => {
         await stubChat(page, token);
         await ask(page, "something spicy under 300");
-        await page.getByRole("dialog", { name: "Checkout" }).getByRole("button", { name: "Place order" }).click();
+        await page.getByRole("region", { name: "Checkout" }).getByRole("button", { name: "Place order" }).click();
         await expect(page.getByTestId("order-status")).toBeVisible({ timeout: 30_000 });
       },
     },

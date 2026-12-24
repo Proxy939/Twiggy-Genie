@@ -331,5 +331,3 @@ async def cancel_order(session: AsyncSession, user_id: uuid.UUID, order_id: str)
     order.cancelled_at = now
     await session.commit()
     return await _order_out(session, order, user_id)
-
-

@@ -57,7 +57,7 @@ class Settings(BaseSettings):
         # Managed hosts hand out postgres:// or postgresql:// URLs.
         for prefix in ("postgres://", "postgresql://"):
             if url.startswith(prefix):
-                url = "postgresql+asyncpg://" + url[len(prefix):]
+                url = "postgresql+asyncpg://" + url[len(prefix) :]
         parsed = make_url(url)
         query = dict(parsed.query)
         # asyncpg takes ssl=, not libpq's sslmode=, and has no channel_binding option.

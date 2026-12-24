@@ -77,6 +77,7 @@ def eval_token(api):
 
     return mint
 
+
 @pytest.fixture
 def user(api, eval_token):
     """A fresh eval user as an httpx client that sends its bearer token."""

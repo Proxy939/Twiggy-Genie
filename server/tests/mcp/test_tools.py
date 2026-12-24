@@ -153,6 +153,8 @@ async def test_f5_argument_errors_have_a_code(base_url, eval_token):
         for args in ({"dish_id": "D0001", "quantity": 0}, {"dish_id": "D0001", "qty": 51}):
             assert await error_code(client, "add_to_cart", args) == "E_VALIDATION"
         assert await error_code(client, "place_order") == "E_VALIDATION"
+        long = {"query": "x" * 101}
+        assert await error_code(client, "search_restaurants", long) == "E_VALIDATION"
 
 
 @pytest.mark.parametrize(

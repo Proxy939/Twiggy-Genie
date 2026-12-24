@@ -22,13 +22,13 @@ test("live: recommend, add, check out, order it, track to delivered", async ({ p
   };
 
   await send("best chicken biryani near me");
-  const recs = page.getByRole("region", { name: "Recommended dishes" }).last();
+  const recs = page.getByRole("region", { name: /Recommended dishes|Closest matches/ }).last();
   await expect(recs).toBeVisible({ timeout: 120_000 });
   await recs.getByRole("button", { name: /^Add / }).first().click();
   await expect(page.getByTestId("cart").getByText("Total")).toBeVisible({ timeout: 30_000 });
 
   await send("I'm done, check out");
-  const dialog = page.getByRole("dialog", { name: "Checkout" }).last();
+  const dialog = page.getByRole("region", { name: "Checkout" }).last();
   await expect(dialog.getByRole("button", { name: "Place order" })).toBeVisible({ timeout: 120_000 });
   await dialog.getByLabel("Phone (optional)").fill("98765 43210");
   await dialog.getByRole("button", { name: "Save" }).click();

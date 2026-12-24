@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { PaymentSection } from "@/components/checkout/payment-section";
 import { ClockIcon, MapPinIcon, StoreIcon } from "@/components/ui/icons";
 import { GenerateReveal } from "@/components/ui/generate-reveal";
@@ -17,6 +17,7 @@ function EditableField({
   placeholder,
   hint,
   editable,
+  optional = false,
   save,
 }: {
   label: string;
@@ -26,7 +27,8 @@ function EditableField({
   placeholder: string;
   hint?: string;
   editable: boolean;
-  save: (v: string) => Promise<string | null>;
+  optional?: boolean;
+  save: (v: string | null) => Promise<string | null>;
 }) {
   const [shown, setShown] = useState(value);
   const [editing, setEditing] = useState(false);
@@ -40,11 +42,11 @@ function EditableField({
 
   async function onSave(e: React.FormEvent) {
     e.preventDefault();
-    if (!draft.trim()) return;
+    if (!draft.trim() && !(optional && shown)) return; // an empty optional field clears the saved value
     setBusy(true);
     setErr("");
     try {
-      const saved = await save(draft.trim());
+      const saved = await save(draft.trim() || null);
       setShown(saved);
       setDraft(saved ?? "");
       setEditing(false);
@@ -104,32 +106,47 @@ function EditableField({
 
 /**
  * The in-chat checkout from preview_order: address, phone, payment and the backend's items and total.
- * Non-modal on purpose, so the composer stays usable ("order it"). Place order sends a chat message;
- * Genie places the order in that next turn, so every backend gate still applies.
+ * A labelled region, not a dialog: focus stays in the composer ("order it") and a status line announces it.
+ * Place order sends a chat message; Genie places the order in that next turn, so every backend gate still
+ * applies. The phone comes from the profile (`phone`), never from the tool output the model sees.
  */
 export function ConfirmCard({
   preview,
+  phone,
+  onPhone,
   active,
   onConfirm,
   onEdit,
 }: {
   preview: Preview;
+  phone: string | null;
+  onPhone: (phone: string | null) => void;
   active: boolean;
   onConfirm: () => void;
   onEdit: () => void;
 }) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (active) heading.current?.focus();
-  }, [active]);
+  // Place order waits for every profile save, so the order snapshots the edited address and phone.
+  const [saving, setSaving] = useState(0);
   const a = preview.delivery_address;
-  const saveProfile = async (patch: ProfileUpdate, key: "address_text" | "phone") => (await updateProfile(patch)).profile[key] ?? null;
+  const saveProfile = async (patch: ProfileUpdate, key: "address_text" | "phone") => {
+    setSaving((n) => n + 1);
+    try {
+      return (await updateProfile(patch)).profile[key] ?? null;
+    } finally {
+      setSaving((n) => n - 1);
+    }
+  };
 
   return (
     <GenerateReveal onceKey="genie:confirm-card" variant="ui" duration={1400} reveal="fade" revealAt={820} fadeDuration={420}>
-      <section role="dialog" aria-label="Checkout" className="overflow-hidden rounded-card border-2 border-ink-900 bg-white shadow-card">
+      <section role="region" aria-label="Checkout" className="overflow-hidden rounded-card border-2 border-ink-900 bg-white shadow-card">
+        {active && (
+          <p role="status" className="sr-only">
+            Checkout is ready. Press Place order, or say &quot;order it&quot;.
+          </p>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink-900 bg-sky-50 px-4 py-3">
-          <h3 ref={heading} tabIndex={-1} className="flex items-center gap-2 text-body font-bold text-ink-900 focus:outline-none">
+          <h3 className="flex items-center gap-2 text-body font-bold text-ink-900">
             <StoreIcon width={16} height={16} className="text-brand-600" />
             <span>Checkout · {preview.restaurant.name}</span>
           </h3>
@@ -154,13 +171,18 @@ export function ConfirmCard({
               />
               <EditableField
                 label="Phone (optional)"
-                value={a.phone ?? null}
+                value={phone}
                 type="tel"
                 autoComplete="tel"
                 placeholder="98765 43210"
                 hint="Indian mobile number, for the delivery partner."
                 editable={active}
-                save={(v) => saveProfile({ phone: v }, "phone")}
+                optional
+                save={async (v) => {
+                  const saved = await saveProfile({ phone: v }, "phone");
+                  onPhone(saved);
+                  return saved;
+                }}
               />
             </div>
           </div>
@@ -196,7 +218,13 @@ export function ConfirmCard({
 
           {active && (
             <div className="flex flex-wrap gap-2 pt-1">
-              <button type="button" onClick={onConfirm} className={`${btn} flex-1 sm:flex-none`}>
+              <button
+                type="button"
+                onClick={onConfirm}
+                disabled={saving > 0}
+                aria-busy={saving > 0 || undefined}
+                className={`${btn} flex-1 sm:flex-none`}
+              >
                 Place order
               </button>
               <button type="button" onClick={onEdit} className={`${btnQuiet} flex-1 sm:flex-none`}>

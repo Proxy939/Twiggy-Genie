@@ -108,13 +108,13 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
   );
 }
 
-/** Drop empty optional fields: the server treats a sent field as a change. */
+/** Drop empty optional fields: the server treats a sent field as a change. Phone is always sent, so emptying it clears it. */
 export const toPayload = (v: ProfileDraft) => ({
   city: v.city,
   diet: v.diet,
   allergens: v.allergens,
+  phone: v.phone?.trim() || null,
   ...(v.name ? { name: v.name } : {}),
   ...(v.address_text ? { address_text: v.address_text } : {}),
-  ...(v.phone ? { phone: v.phone } : {}),
   ...(v.default_budget_inr ? { default_budget_inr: v.default_budget_inr } : {}),
 });

@@ -5,7 +5,7 @@ import uuid
 from datetime import UTC, datetime
 
 import httpx
-from sqlalchemy import and_, case, false, func, not_, or_, select, text
+from sqlalchemy import and_, case, false, func, not_, null, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.providers import sarvam
@@ -35,6 +35,7 @@ from app.schemas.catalog import (
 
 log = logging.getLogger(__name__)
 MAX_LIMIT = 20
+MAX_QUERY = 100  # same cap as the REST route; bounds SQL predicates and paid embedding calls
 DISHES_PER_RESTAURANT = 5
 
 # Time-of-day ranking (bonus): dish-name keywords that suit each IST meal slot.
@@ -113,9 +114,17 @@ async def search_restaurants(
     open_only: bool = True,
     limit: int = 8,
     now: datetime | None = None,
+    recommend: bool = False,
 ) -> SearchOut:
     """Restaurants in the user's city with up to 5 matching dishes each. Dishes that break the
-    user's diet or contain their allergens are never returned."""
+    user's diet or contain their allergens are never returned. recommend=True also builds the
+    ranked shortlist (top_pick, alternatives) that Genie and MCP show."""
+    if query and len(query.strip()) > MAX_QUERY:
+        raise RuleError(
+            f"The query is too long ({MAX_QUERY} characters max).",
+            "E_VALIDATION",
+            {"field": "query"},
+        )
     profile = await get_profile(session, user_id)
     now = now or datetime.now(UTC)
     city = _city(city) if city else profile.city
@@ -246,9 +255,10 @@ async def search_restaurants(
         },
         time_of_day=slot,
     )
-    out.top_pick, out.alternatives = await _recommend(
-        session, user_id, profile, hard, eta, terms, query, bool(out.results)
-    )
+    if recommend:
+        out.top_pick, out.alternatives = await _recommend(
+            session, user_id, profile, hard, eta, terms, query, bool(out.results)
+        )
     if not out.results:
         out.message = "No matches. Try widening the filters."
         if query:  # never invent a restaurant: offer the closest real names instead
@@ -289,7 +299,7 @@ async def _recommend(
     """Ranked, diversified shortlist from every dish that passes the hard filters."""
     rows = (
         await session.execute(
-            select(Dish, Restaurant, eta.label("eta"), Dish.embedding)
+            select(Dish, Restaurant, eta.label("eta"), Dish.embedding if terms else null())
             .join(Restaurant, Restaurant.id == Dish.restaurant_id)
             .where(*hard)
         )
@@ -315,21 +325,18 @@ async def _recommend(
     if not found and not any(w in c.name.lower() for c in cands for w in terms):
         return None, []
     past = await session.execute(
-        select(OrderItem.dish_id, Order.restaurant_id, Restaurant.cuisine, Dish.embedding)
+        select(OrderItem.dish_id, Order.restaurant_id, Restaurant.cuisine)
         .join(Order, Order.id == OrderItem.order_id)
         .join(Restaurant, Restaurant.id == Order.restaurant_id)
-        .join(Dish, Dish.id == OrderItem.dish_id)
         .where(Order.user_id == user_id, Order.cancelled_at.is_(None))
         .order_by(Order.placed_at.desc())
         .limit(50)
     )
     taste = ranker.Taste()
-    for dish_id, restaurant_id, cuisine, vec in past:
+    for dish_id, restaurant_id, cuisine in past:
         taste.dish_ids.add(dish_id)
         taste.restaurant_ids.add(restaurant_id)
         taste.cuisines.add(cuisine)
-        if vec:
-            taste.vecs.append(vec)
     # Only call Sarvam when the query has words and the catalogue has vectors to compare.
     qvec = await query_vector(query) if terms and any(c.vec for c in cands) else None
     by_id = {d.id: (d, r) for d, r, _, _ in rows}

@@ -2,6 +2,7 @@
 Usage (from server/):  python scripts/demo_routes.py
 Writes client/public/routes/<city>.json. The app never calls OSRM at runtime.
 """
+
 import json
 import math
 import sys
@@ -13,7 +14,9 @@ import httpx
 ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "server" / "data" / "raw" / "restaurants.json"
 OUT = ROOT / "client" / "public" / "routes"
-OSRM = "https://router.project-osrm.org/route/v1/driving/{},{};{},{}?overview=full&geometries=geojson"
+OSRM = (
+    "https://router.project-osrm.org/route/v1/driving/{},{};{},{}?overview=full&geometries=geojson"
+)
 BEARINGS = (20, 92, 164, 236, 308)
 DISTANCE_M = 900
 MAX_POINTS = 300
@@ -69,13 +72,15 @@ def main() -> int:
                     continue
                 if len(coords) < 2:
                     sys.exit(f"{city} {r['id']}: route has fewer than 2 points")
-                routes.append({
-                    "restaurant_id": r["id"],
-                    "restaurant_name": r["name"],
-                    "coordinates": coords,
-                    "distance_m": round(route["distance"]),
-                    "duration_s": round(route["duration"]),
-                })
+                routes.append(
+                    {
+                        "restaurant_id": r["id"],
+                        "restaurant_name": r["name"],
+                        "coordinates": coords,
+                        "distance_m": round(route["distance"]),
+                        "duration_s": round(route["duration"]),
+                    }
+                )
             if len(routes) < len(BEARINGS):
                 sys.exit(f"{city}: only {len(routes)} usable routes")
             path = OUT / f"{city.lower()}.json"

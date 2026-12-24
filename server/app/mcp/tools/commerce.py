@@ -83,7 +83,9 @@ def register(mcp: MCPServer) -> None:
         "`did_you_mean` lists real names; never invent a restaurant." + _DATA_NOTE
     )
     async def search_restaurants(
-        query: Annotated[str | None, Field(description="Dish, cuisine or restaurant name.")] = None,
+        query: Annotated[
+            str | None, Field(max_length=100, description="Dish, cuisine or restaurant name.")
+        ] = None,
         city: Annotated[str | None, Field(description="Defaults to the profile city.")] = None,
         cuisine: str | None = None,
         max_price: Annotated[int | None, Field(ge=1, description="Max dish price, ₹.")] = None,
@@ -106,6 +108,7 @@ def register(mcp: MCPServer) -> None:
             veg_only=veg_only,
             open_only=open_only,
             limit=limit,
+            recommend=True,
         )
 
     @mcp.tool(

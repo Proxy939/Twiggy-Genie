@@ -15,11 +15,23 @@ from app.mcp.tools.commerce import HINTS
 from app.modules.carts import service as carts
 from app.modules.orders import service as orders
 from app.modules.search import service as search
+from app.schemas.orders import OrderOut, PreviewOut
 
 agent = Agent(deps_type=Turn, instructions=system_prompt(), retries=1)
 
 Ctx = RunContext[Turn]
 Qty = Annotated[int, Field(ge=1, le=50, description="How many to add. Default 1.")]
+
+
+def _without_phone(result):
+    """The model never needs the user's phone; only the UI data part keeps it."""
+    if not isinstance(result, PreviewOut | OrderOut):
+        return result
+    update = {"delivery_address": result.delivery_address.model_copy(update={"phone": None})}
+    if isinstance(result, OrderOut):
+        address = result.receipt.delivery_address.model_copy(update={"phone": None})
+        update["receipt"] = result.receipt.model_copy(update={"delivery_address": address})
+    return result.model_copy(update=update)
 
 
 async def _call(ctx: Ctx, fn, *args, data: str | None = None, **kwargs):
@@ -32,16 +44,19 @@ async def _call(ctx: Ctx, fn, *args, data: str | None = None, **kwargs):
     except AppError as exc:
         error = {"code": exc.code, "message": exc.message, "details": exc.details}
         return {"error": error | ({"hint": HINTS[exc.code]} if exc.code in HINTS else {})}
+    shown = _without_phone(result)
     if data is None:
-        return result
+        return shown
     chunk = DataChunk(type=f"data-{data}", data=result.model_dump(mode="json"))
-    return ToolReturn(return_value=result, metadata=[chunk])
+    return ToolReturn(return_value=shown, metadata=[chunk])
 
 
 @agent.tool
 async def search_restaurants(
     ctx: Ctx,
-    query: Annotated[str | None, Field(description="Dish, cuisine or restaurant name.")] = None,
+    query: Annotated[
+        str | None, Field(max_length=100, description="Dish, cuisine or restaurant name.")
+    ] = None,
     cuisine: str | None = None,
     max_price: Annotated[int | None, Field(ge=1, description="Max dish price, Rs.")] = None,
     min_rating: Annotated[float | None, Field(ge=0, le=5)] = None,
@@ -67,6 +82,7 @@ async def search_restaurants(
         min_spice=min_spice,
         veg_only=veg_only,
         limit=limit,
+        recommend=True,
     )
 
 

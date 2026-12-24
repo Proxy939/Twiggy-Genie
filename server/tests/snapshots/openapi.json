@@ -3627,6 +3627,18 @@
               "title": "Limit",
               "type": "integer"
             }
+          },
+          {
+            "description": "Also return top_pick and alternatives (Genie's ranked shortlist). Browsing screens leave it off.",
+            "in": "query",
+            "name": "recommend",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Also return top_pick and alternatives (Genie's ranked shortlist). Browsing screens leave it off.",
+              "title": "Recommend",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {

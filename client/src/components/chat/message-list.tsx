@@ -56,6 +56,8 @@ export function MessageList({
   submitted,
   error,
   city,
+  phone,
+  onPhone,
   onSend,
   onEdit,
 }: {
@@ -64,6 +66,8 @@ export function MessageList({
   submitted: boolean;
   error: Error | undefined;
   city: string;
+  phone: string | null;
+  onPhone: (phone: string | null) => void;
   onSend: (text: string) => void;
   onEdit: () => void;
 }) {
@@ -102,7 +106,7 @@ export function MessageList({
                 if (p.type === "tool-search_restaurants" && p.state === "output-available") {
                   const found = p.output as (SearchOut & { error?: unknown }) | undefined;
                   if (!found || found.error || !found.top_pick) return step;
-                  return [step, <RecCards key={`${p.toolCallId}-recs`} top={found.top_pick} alternatives={found.alternatives ?? []} />];
+                  return [step, <RecCards key={`${p.toolCallId}-recs`} top={found.top_pick} alternatives={found.alternatives ?? []} partial={!found.results?.length} />];
                 }
                 const out = p.output as (Preview & { error?: unknown }) | undefined;
                 if (p.type !== "tool-preview_order" || p.state !== "output-available" || !out || out.error) return step;
@@ -111,6 +115,8 @@ export function MessageList({
                   <ConfirmCard
                     key={`${p.toolCallId}-card`}
                     preview={out}
+                    phone={phone}
+                    onPhone={onPhone}
                     active={p === lastPreview && !busy}
                     onConfirm={() => onSend("Place the order")}
                     onEdit={onEdit}

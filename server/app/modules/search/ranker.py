@@ -16,9 +16,10 @@ WEIGHTS = {
 }
 SEMANTIC_POOL = 40  # nearest dishes by vector added to the keyword hits
 LAMBDA = 0.7  # MMR: weight of score versus novelty
-# MMR reranks only the best-scored few, so novelty never lifts a weak match (a dessert from a
-# restaurant merely named "Biryani Express") over strong ones.
+# MMR reranks only the best-scored few, so novelty never lifts a weak match over strong ones.
 MMR_POOL = 20
+# A second dish from a restaurant already shortlisted must beat a fresh one by a clear margin.
+REPEAT_PENALTY = 0.1
 SPICE = {0: "not spicy", 1: "mild", 2: "mild", 3: "medium", 4: "hot", 5: "very hot"}
 
 
@@ -45,11 +46,10 @@ class Taste:
     dish_ids: set[str] = field(default_factory=set)
     restaurant_ids: set[str] = field(default_factory=set)
     cuisines: set[str] = field(default_factory=set)
-    vecs: list[list[float]] = field(default_factory=list)
 
 
-# shortcut: pure-Python dot products over at most ~500 city candidates, move to pgvector or numpy
-# if the catalogue grows past a few thousand dishes per city.
+# shortcut: one dot product per city candidate (query similarity only) in pure Python, move to
+# pgvector or numpy past a few thousand dishes per city.
 def _dot(a: list[float], b: list[float]) -> float:
     return sum(x * y for x, y in zip(a, b, strict=False))
 
@@ -59,19 +59,21 @@ def _clamp(x: float) -> float:
 
 
 def keyword_score(c: Candidate, words: list[str]) -> float:
-    dish, other = c.name.lower(), f"{c.cuisine} {c.restaurant_name}".lower()
+    dish, other = c.name.lower(), c.cuisine.lower()  # restaurant names are not dish evidence
     return sum(1.0 if w in dish else 0.5 if w in other else 0.0 for w in words) / len(words)
 
 
 def _taste(c: Candidate, taste: Taste) -> float:
-    vec = max((_dot(c.vec, v) for v in taste.vecs), default=0.0) if c.vec else 0.0
     return max(
         1.0 if c.dish_id in taste.dish_ids else 0.0,
         0.6 if c.restaurant_id in taste.restaurant_ids else 0.0,
         0.3 if c.cuisine in taste.cuisines else 0.0,
-        vec,
         0.0,
     )
+
+
+def _mm(x: float, lo: float, hi: float) -> float:
+    return (x - lo) / (hi - lo) if hi > lo else 1.0
 
 
 def _price_fit(price: int, budget: int | None) -> float:
@@ -108,14 +110,19 @@ def score_all(
                 return (sims[k] - lo) / (hi - lo) if hi > lo else 1.0
 
             relevance = {k: 0.6 * kw[k] + 0.4 * norm(k) for k in pool}
+    kept = [c for c in cands if id(c) in relevance]
+    # Ratings span about 3.0 to 4.9, so scale them over the candidates like relevance and ETA.
+    dish_r, rest_r = (
+        [c.dish_rating for c in kept] or [0],
+        [c.restaurant_rating for c in kept] or [0],
+    )
+    d_lo, d_hi, r_lo, r_hi = min(dish_r), max(dish_r), min(rest_r), max(rest_r)
     out = []
-    for c in cands:
-        if id(c) not in relevance:
-            continue
+    for c in kept:
         c.score = (
             WEIGHTS["relevance"] * relevance[id(c)]
-            + WEIGHTS["dish_rating"] * c.dish_rating / 5
-            + WEIGHTS["restaurant_rating"] * c.restaurant_rating / 5
+            + WEIGHTS["dish_rating"] * _mm(c.dish_rating, d_lo, d_hi)
+            + WEIGHTS["restaurant_rating"] * _mm(c.restaurant_rating, r_lo, r_hi)
             + WEIGHTS["eta"] * _clamp(1 - (c.eta - 15) / 45)
             + WEIGHTS["price"] * _price_fit(c.price, budget)
             + WEIGHTS["taste"] * _taste(c, taste)
@@ -125,8 +132,8 @@ def score_all(
 
 
 def diversify(cands: list[Candidate], k: int = 5) -> list[Candidate]:
-    """MMR over scored candidates: one dish per restaurant while other restaurants remain, and
-    among similar scores prefer a different price band or spice level."""
+    """MMR over scored candidates: prefers other restaurants unless a dish scores much higher,
+    and among similar scores prefers a different price band or spice level."""
     if not cands:
         return []
     top_price = max(c.price for c in cands)
@@ -141,10 +148,13 @@ def diversify(cands: list[Candidate], k: int = 5) -> list[Candidate]:
     rest = [c for c in cands if c is not picked[0]]
     while rest and len(picked) < k:
         used = {c.restaurant_id for c in picked}
-        fresh = [c for c in rest if c.restaurant_id not in used]
         best = max(
-            fresh or rest,
-            key=lambda c: LAMBDA * c.score - (1 - LAMBDA) * max(sim(c, p) for p in picked),
+            rest,
+            key=lambda c: (
+                LAMBDA * c.score
+                - (1 - LAMBDA) * max(sim(c, p) for p in picked)
+                - (REPEAT_PENALTY if c.restaurant_id in used else 0)
+            ),
         )
         picked.append(best)
         rest = [c for c in rest if c is not best]

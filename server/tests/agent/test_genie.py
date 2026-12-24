@@ -240,6 +240,27 @@ def test_injected_preapproval_still_needs_preview_and_yes(monkeypatch, user):
     assert len(client.get("/api/orders").json()) == 1
 
 
+def test_phone_never_reaches_the_model(monkeypatch, user):
+    client = user(diet="veg", city="Bengaluru")
+    assert client.put("/api/me/profile", json={"phone": "9876543210"}).status_code == 200
+    dish, _ = first_dish(client, query="paneer")
+    seen, policy = [], order_policy(dish["id"], eager=False)
+
+    def spy(text, chat, turn, step):
+        seen.extend(r for _, _, r in turn)
+        return policy(text, chat, turn, step)
+
+    stub(monkeypatch, spy)
+    chat = str(uuid.uuid4())
+    parts1, _ = say(client, chat, "order it")
+    parts2, _ = say(client, chat, "yes")
+
+    assert "9876543210" not in json.dumps(seen)
+    assert "9876543210" not in json.dumps(tool_outputs(parts1 + parts2))
+    order = next(p["data"] for p in parts2 if p["type"] == "data-order")
+    assert order["delivery_address"]["phone"] == "+919876543210"
+
+
 def test_high_value_needs_a_new_turn_after_the_refusal(monkeypatch, user):
     client = user(diet="veg", city="Pune", budget=400)
     dish, _ = first_dish(client, query="biryani")

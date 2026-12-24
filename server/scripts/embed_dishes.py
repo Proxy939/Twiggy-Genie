@@ -24,7 +24,7 @@ def document(dish: Dish, restaurant: Restaurant) -> str:
     # Structured fields only: the restaurant description is untrusted text and never embedded.
     return (
         f"title: {dish.name} | text: {dish.name}, a {dish.veg_type} {restaurant.cuisine} dish"
-        f" from {restaurant.name} in {restaurant.city}. Spice {dish.spice_level} of 5."
+        f" in {restaurant.city}. Spice {dish.spice_level} of 5."
     )
 
 

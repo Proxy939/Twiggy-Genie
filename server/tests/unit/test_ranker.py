@@ -1,6 +1,9 @@
 import logging
+import uuid
 
-from app.core.exceptions import UnavailableError
+import pytest
+
+from app.core.exceptions import RuleError, UnavailableError
 from app.modules.search import ranker, service
 from app.modules.search.ranker import Candidate, Taste
 
@@ -21,13 +24,66 @@ def cand(dish_id, rid, *, name="Chicken Biryani", price=300, spice=2, rating=4.5
     )
 
 
-def test_diversity_one_dish_per_restaurant_until_others_run_out():
-    top = [cand(f"D{i}", "R1", rating=5.0) for i in range(6)]
-    others = [cand(f"E{i}", f"R{i + 2}", rating=3.0) for i in range(3)]
-    picks = ranker.diversify(ranker.score_all(top + others, [], None, None, Taste()))
-    rids = [p.restaurant_id for p in picks]
-    assert len(picks) == 5 and len(set(rids)) == 4
-    assert rids[:4].count("R1") == 1 and rids[4] == "R1"
+def _scored(*pairs):
+    out = []
+    for c, score in pairs:
+        c.score = score
+        out.append(c)
+    return out
+
+
+def test_diversity_prefers_a_fresh_restaurant_at_close_scores():
+    first, repeat, fresh = cand("D1", "R1"), cand("D2", "R1"), cand("D3", "R2")
+    picks = ranker.diversify(_scored((first, 0.8), (repeat, 0.78), (fresh, 0.70)), k=2)
+    assert picks[1] is fresh
+
+
+def test_diversity_lets_a_much_stronger_repeat_win():
+    first, repeat, fresh = cand("D1", "R1"), cand("D2", "R1"), cand("D3", "R2")
+    picks = ranker.diversify(_scored((first, 0.8), (repeat, 0.80), (fresh, 0.30)), k=2)
+    assert picks[1] is repeat
+
+
+def test_restaurant_name_gives_no_keyword_credit():
+    jamun = cand("G1", "R31", name="Gulab Jamun", rating=5.0)
+    jamun.restaurant_name, jamun.cuisine = "Biryani Express 31", "Desserts"
+    cands = [jamun, *(cand(f"C{i}", "R1", name="Chicken Curry") for i in range(3))]
+    assert ranker.keyword_score(jamun, ["chicken", "biryani"]) == 0
+    picks = ranker.recommend(cands, ["chicken", "biryani"], None, None, Taste())
+    assert "G1" not in {c.dish_id for c, _ in picks}
+
+
+def test_rating_counts_as_much_as_eta():
+    low, high = cand("D1", "R1", rating=3.4), cand("D2", "R2", rating=4.8)
+    low.eta, high.eta = 20, 40
+    assert ranker.score_all([low, high], [], None, None, Taste())[0] is high
+
+
+def test_scoring_does_one_dot_product_per_candidate(monkeypatch):
+    calls = 0
+    real = ranker._dot
+
+    def counting(a, b):
+        nonlocal calls
+        calls += 1
+        return real(a, b)
+
+    monkeypatch.setattr(ranker, "_dot", counting)
+    cands = [cand(f"D{i}", f"R{i}", vec=[1.0, 0.0, 0.0]) for i in range(300)]
+    taste = Taste(dish_ids={f"D{i}" for i in range(50)})
+    ranker.recommend(cands, ["biryani"], [1.0, 0.0, 0.0], None, taste)
+    assert calls <= 300
+
+
+def test_past_orders_rank_a_known_dish_first():
+    known, other = cand("D1", "R1"), cand("D2", "R2")
+    got = ranker.score_all([other, known], [], None, None, Taste(dish_ids={"D1"}))
+    assert got[0] is known
+
+
+async def test_query_length_is_bounded():
+    with pytest.raises(RuleError):
+        await service.search_restaurants(None, uuid.uuid4(), query="x" * 101)
 
 
 def test_diversity_prefers_other_price_or_spice_among_equal_scores():

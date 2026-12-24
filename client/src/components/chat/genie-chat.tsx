@@ -18,6 +18,9 @@ export function GenieChat({ me, variant }: { me: Me | null; variant: keyof typeo
   const { prefill } = useGenie();
   const { messages, sendMessage, status, error, stop } = useChat({ chat: getChat() });
   const [draft, setDraft] = useState("");
+  // The checkout card's phone comes from the profile, never from tool output (the model never sees it).
+  const [savedPhone, setPhone] = useState<string | null>();
+  const phone = savedPhone === undefined ? (me?.profile.phone ?? null) : savedPhone;
   const input = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
@@ -60,6 +63,8 @@ export function GenieChat({ me, variant }: { me: Me | null; variant: keyof typeo
             submitted={status === "submitted"}
             error={error}
             city={me?.profile.city ?? ""}
+            phone={phone}
+            onPhone={setPhone}
             onSend={send}
             onEdit={() => input.current?.focus()}
           />
