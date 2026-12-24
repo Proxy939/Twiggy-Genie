@@ -366,3 +366,12 @@ def test_reply_language_hint():
     assert reply_language("something nice") == "English"
     assert reply_language("ek spicy veg biryani chahiye 300 ke andar") == "Hinglish"
     assert reply_language("मुझे बिरयानी चाहिए") == "Hindi (Devanagari)"
+
+
+def test_prompt_and_tool_tell_genie_not_to_add_cuisine_for_dish_queries():
+    from app.agent.orchestration.genie import agent
+    from app.agent.prompts.genie import system_prompt
+
+    assert "leave cuisine" in system_prompt().lower()
+    schema = agent._function_toolset.tools["search_restaurants"].function_schema.json_schema
+    assert "leave unset" in schema["properties"]["cuisine"]["description"].lower()

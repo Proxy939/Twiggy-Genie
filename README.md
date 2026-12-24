@@ -440,7 +440,7 @@ Each ✅ point names the code or test that backs it. ⚠️ marks something part
 - ✅ A high-value retry needs a new user message after the refusal (`test_high_value_needs_a_new_turn_after_the_refusal`).
 - ✅ At most 8 tool calls per turn (`test_at_most_eight_tool_calls_per_turn`).
 - ✅ Genie's tools call the same service functions as MCP, and the user always comes from the login, never from the model (`app/agent/orchestration/genie.py`).
-- ⚠️ For "best chicken biryani near me", Genie sometimes adds a cuisine filter on its own, finds fewer restaurants and offers the closest match instead. The prompt has not been changed for this yet.
+- ✅ Dish searches leave `cuisine` unset: the Genie prompt and `search_restaurants` tool schema tell Genie to put dish names (e.g. "best chicken biryani near me") in `query` and only pass `cuisine` when the user explicitly asks for a cuisine (`app/agent/prompts/genie.py`, `app/agent/orchestration/genie.py`, `test_prompt_and_tool_tell_genie_not_to_add_cuisine_for_dish_queries`).
 
 ### Guardrails (15)
 

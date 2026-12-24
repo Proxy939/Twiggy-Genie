@@ -57,7 +57,14 @@ async def search_restaurants(
     query: Annotated[
         str | None, Field(max_length=100, description="Dish, cuisine or restaurant name.")
     ] = None,
-    cuisine: str | None = None,
+    cuisine: Annotated[
+        str | None,
+        Field(
+            description="Only set when the user explicitly asks for a cuisine (Biryani, Chinese, "
+            "Desserts, Healthy, North Indian, Seafood, South Indian, Street Food). Leave unset "
+            "for dish searches like 'chicken biryani'."
+        ),
+    ] = None,
     max_price: Annotated[int | None, Field(ge=1, description="Max dish price, Rs.")] = None,
     min_rating: Annotated[float | None, Field(ge=0, le=5)] = None,
     max_eta_minutes: Annotated[int | None, Field(ge=1)] = None,
