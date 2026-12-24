@@ -185,7 +185,7 @@
             "type": "array"
           },
           "requires_reconfirmation": {
-            "description": "True above the high-value limit: ask the user again before placing.",
+            "description": "True above the high-value limit or profile budget: ask the user again before placing.",
             "title": "Requires Reconfirmation",
             "type": "boolean"
           },
@@ -445,7 +445,7 @@
             "type": "string"
           },
           "requires_reconfirmation": {
-            "description": "True above the high-value limit: ask the user again before placing.",
+            "description": "True above the high-value limit or profile budget: ask the user again before placing.",
             "title": "Requires Reconfirmation",
             "type": "boolean"
           },
@@ -1112,6 +1112,11 @@
             "title": "Confirm High Value",
             "type": "boolean"
           },
+          "confirm_over_budget": {
+            "default": false,
+            "title": "Confirm Over Budget",
+            "type": "boolean"
+          },
           "confirmation_id": {
             "title": "Confirmation Id",
             "type": "string"
@@ -1125,6 +1130,18 @@
       },
       "PreviewOut": {
         "properties": {
+          "budget_inr": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The user's profile default_budget_inr, when set.",
+            "title": "Budget Inr"
+          },
           "confirmation_id": {
             "description": "Pass to place_order only after the user says yes.",
             "title": "Confirmation Id",
@@ -1154,6 +1171,12 @@
             },
             "title": "Items",
             "type": "array"
+          },
+          "over_budget": {
+            "default": false,
+            "description": "Total is above the profile default budget; place_order needs confirm_over_budget.",
+            "title": "Over Budget",
+            "type": "boolean"
           },
           "restaurant": {
             "$ref": "#/components/schemas/CartRestaurant"

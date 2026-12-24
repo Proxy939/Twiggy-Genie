@@ -147,13 +147,15 @@ def cart_out(state: CartState) -> CartOut:
             warnings=[],
             requires_reconfirmation=False,
         )
+    budget = state.profile.default_budget_inr
+    over_budget = budget is not None and state.total > budget
     return CartOut(
         restaurant=restaurant_out(state.restaurant),
         items=items_out(state),
         total_inr=state.total,
         eta_minutes=state.eta,
         warnings=warnings(state.total, state.profile),
-        requires_reconfirmation=state.total > settings.high_value_threshold_inr,
+        requires_reconfirmation=state.total > settings.high_value_threshold_inr or over_budget,
     )
 
 

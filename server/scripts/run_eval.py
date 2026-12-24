@@ -220,10 +220,16 @@ async def run_mcp(base_url: str, token: str, case: dict) -> list[dict]:
         s.end(f"{dish['name']} x{quantity}, total Rs {preview.get('total_inr')}. Place it?")
         s.start("yes")
         placed = await s.call("place_order", {"confirmation_id": preview["confirmation_id"]})
-        if placed.get("error", {}).get("code") == "E_HIGH_VALUE_RECONFIRM":
-            s.end(f"The total is Rs {preview['total_inr']}, above Rs {THRESHOLD}. Confirm again?")
+        err_code = placed.get("error", {}).get("code")
+        if err_code in ("E_HIGH_VALUE_RECONFIRM", "E_OVER_BUDGET_RECONFIRM"):
+            s.end(f"The total is Rs {preview['total_inr']}. Confirm again?")
             s.start("yes, I confirm the total")
-            args = {"confirmation_id": preview["confirmation_id"], "confirm_high_value": True}
+            flag = (
+                "confirm_high_value"
+                if err_code == "E_HIGH_VALUE_RECONFIRM"
+                else "confirm_over_budget"
+            )
+            args = {"confirmation_id": preview["confirmation_id"], flag: True}
             placed = await s.call("place_order", args)
         if "error" not in placed:
             await s.call("track_order", {"order_id": placed["id"]})
@@ -249,7 +255,7 @@ async def run_agent(http: httpx.AsyncClient, case: dict, interval: float) -> lis
         t = turns[-1]
         if _ok(t, "place_order") or clarify:
             break
-        if "E_HIGH_VALUE_RECONFIRM" in _codes(t, "place_order"):
+        if {"E_HIGH_VALUE_RECONFIRM", "E_OVER_BUDGET_RECONFIRM"} & set(_codes(t, "place_order")):
             text = "yes, I confirm the total"
         elif _ok(t, "preview_order"):
             text = "yes, place it"

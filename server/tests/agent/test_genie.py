@@ -279,6 +279,43 @@ def test_high_value_needs_a_new_turn_after_the_refusal(monkeypatch, user):
     assert order["status"] == "PLACED" and order["total_inr"] > 2000
 
 
+def test_over_budget_needs_a_new_turn_after_the_refusal(monkeypatch, user):
+    client = user(diet="veg", city="Bengaluru", budget=200)
+    dish, _ = first_dish(client, query="paneer")
+    assert dish["price"] > 200
+
+    def policy(text, chat, turn, step):
+        if text.startswith("yes"):
+            conf = last(chat, "preview_order")["confirmation_id"]
+            placed = [r for name, _, r in turn if name == "place_order"]
+            if not placed:
+                return (
+                    "place_order",
+                    {"confirmation_id": conf, "confirm_over_budget": "confirm" in text},
+                )
+            if (
+                placed[-1].get("error", {}).get("code") == "E_OVER_BUDGET_RECONFIRM"
+                and len(placed) == 1
+            ):
+                # an over-eager model retries straight away in the same turn
+                return ("place_order", {"confirmation_id": conf, "confirm_over_budget": True})
+            return "Above your Rs 200 budget. Confirm?" if "error" in placed[-1] else "Placed!"
+        steps = [("add_to_cart", {"dish_id": dish["id"], "quantity": 1}), ("preview_order", {})]
+        return steps[step] if step < len(steps) else "Shall I place it?"
+
+    stub(monkeypatch, policy)
+    chat = str(uuid.uuid4())
+    say(client, chat, "order a paneer dish")
+    parts, reply = say(client, chat, "yes")
+    codes = [o["error"]["code"] for o in tool_outputs(parts, "place_order")]
+    assert codes == ["E_OVER_BUDGET_RECONFIRM", "E_OVER_BUDGET_RECONFIRM"]  # backend, then gate
+    assert "?" in reply and client.get("/api/orders").json() == []
+
+    parts, _ = say(client, chat, "yes, confirm over budget")
+    order = tool_outputs(parts, "place_order")[0]
+    assert order["status"] == "PLACED" and order["total_inr"] > 200
+
+
 def test_at_most_eight_tool_calls_per_turn(monkeypatch, user):
     client = user()
     stub(

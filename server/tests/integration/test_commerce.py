@@ -90,9 +90,11 @@ def test_order_flow_replay_track_cancel(user):
     preview = client.post("/api/orders/preview").json()
     assert preview["confirmation_id"].startswith("conf_") and len(preview["confirmation_id"]) == 37
     assert preview["total_inr"] == 686
-    assert [w["code"] for w in preview["warnings"]] == ["E_BUDGET_WARNING"]  # warns, never blocks
+    assert preview["over_budget"] is True and preview["budget_inr"] == 300
+    assert [w["code"] for w in preview["warnings"]] == ["E_BUDGET_WARNING"]
     body = {"confirmation_id": preview["confirmation_id"]}
-    order = client.post("/api/orders", json=body)
+    assert code(client.post("/api/orders", json=body)) == "E_OVER_BUDGET_RECONFIRM"
+    order = client.post("/api/orders", json={**body, "confirm_over_budget": True})
     assert order.status_code == 201, order.text
     order = order.json()
     assert order["status"] == "PLACED" and order["total_inr"] == 686
@@ -146,11 +148,74 @@ def test_high_value_needs_second_confirmation(user):
     cart = client.post("/api/cart/items", json={"dish_id": PRICEY_DISH, "quantity": 5}).json()
     assert cart["total_inr"] == 2415 and cart["requires_reconfirmation"] is True
     preview = client.post("/api/orders/preview").json()
-    assert preview["high_value"] is True
+    assert preview["high_value"] is True and preview["over_budget"] is False
+    assert preview["budget_inr"] is None
     body = {"confirmation_id": preview["confirmation_id"]}
     assert code(client.post("/api/orders", json=body)) == "E_HIGH_VALUE_RECONFIRM"
     r = client.post("/api/orders", json={**body, "confirm_high_value": True})
     assert r.status_code == 201, r.text
+
+
+def test_over_budget_needs_second_confirmation(user):
+    client = user(diet="veg", budget=300)
+    cart = client.post("/api/cart/items", json={"dish_id": "D0001", "quantity": 1}).json()
+    assert cart["total_inr"] == 343 and cart["requires_reconfirmation"] is True
+    preview = client.post("/api/orders/preview").json()
+    assert preview["over_budget"] is True and preview["budget_inr"] == 300
+    assert preview["high_value"] is False
+    body = {"confirmation_id": preview["confirmation_id"]}
+    # First place is refused and confirmation is not consumed; wrong flag is also refused.
+    first = client.post("/api/orders", json=body)
+    assert (first.status_code, code(first)) == (409, "E_OVER_BUDGET_RECONFIRM")
+    assert first.json()["error"]["details"] == {"total_inr": 343, "budget_inr": 300}
+    wrong = client.post("/api/orders", json={**body, "confirm_high_value": True})
+    assert (wrong.status_code, code(wrong)) == (409, "E_OVER_BUDGET_RECONFIRM")
+    # Retry with confirm_over_budget=true succeeds using the same confirmation.
+    ok = client.post("/api/orders", json={**body, "confirm_over_budget": True})
+    assert ok.status_code == 201, ok.text
+
+
+def test_over_budget_flag_before_refusal_rejected(user):
+    client = user(diet="veg", budget=300)
+    client.post("/api/cart/items", json={"dish_id": "D0001", "quantity": 1})
+    body = {"confirmation_id": client.post("/api/orders/preview").json()["confirmation_id"]}
+    first = client.post("/api/orders", json={**body, "confirm_over_budget": True})
+    assert (first.status_code, code(first)) == (409, "E_OVER_BUDGET_RECONFIRM")
+    again = client.post("/api/orders", json={**body, "confirm_over_budget": True})
+    assert again.status_code == 201, again.text
+
+
+def test_within_budget_and_no_budget_need_no_extra_step(user):
+    within = user(diet="veg", budget=500)
+    within.post("/api/cart/items", json={"dish_id": "D0001", "quantity": 1})
+    preview = within.post("/api/orders/preview").json()
+    assert preview["over_budget"] is False and preview["budget_inr"] == 500
+    r1 = within.post("/api/orders", json={"confirmation_id": preview["confirmation_id"]})
+    assert r1.status_code == 201
+
+    no_budget = user(diet="veg")
+    no_budget.post("/api/cart/items", json={"dish_id": "D0001", "quantity": 1})
+    preview2 = no_budget.post("/api/orders/preview").json()
+    assert preview2["over_budget"] is False and preview2["budget_inr"] is None
+    r2 = no_budget.post("/api/orders", json={"confirmation_id": preview2["confirmation_id"]})
+    assert r2.status_code == 201
+
+
+def test_over_budget_and_high_value_needs_one_reconfirm(user):
+    client = user(diet="veg", city="Hyderabad", budget=400)
+    client.post("/api/cart/items", json={"dish_id": PRICEY_DISH, "quantity": 5})
+    preview = client.post("/api/orders/preview").json()
+    assert preview["high_value"] is True and preview["over_budget"] is True
+    assert preview["budget_inr"] == 400
+    body = {"confirmation_id": preview["confirmation_id"]}
+    first = client.post("/api/orders", json=body)
+    assert (first.status_code, code(first)) == (409, "E_HIGH_VALUE_RECONFIRM")
+    err = first.json()["error"]
+    assert "₹2000" in err["message"] and "₹400" in err["message"]
+    assert err["details"] == {"total_inr": 2415, "budget_inr": 400}
+    # One retry flag covers both rules (no second refusal).
+    ok = client.post("/api/orders", json={**body, "confirm_high_value": True})
+    assert ok.status_code == 201, ok.text
 
 
 def test_concurrent_place_creates_one_order(user):

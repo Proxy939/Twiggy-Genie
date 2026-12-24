@@ -34,7 +34,8 @@ class CartOut(BaseModel):
     eta_minutes: int | None
     warnings: list[Notice]
     requires_reconfirmation: bool = Field(
-        description="True above the high-value limit: ask the user again before placing."
+        description="True above the high-value limit or profile budget: "
+        "ask the user again before placing."
     )
 
 

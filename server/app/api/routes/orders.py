@@ -31,7 +31,11 @@ async def place_order(
     session: AsyncSession = Depends(get_session),
 ) -> OrderOut:
     return await service.place_order(
-        session, principal.user_id, body.confirmation_id, body.confirm_high_value
+        session,
+        principal.user_id,
+        body.confirmation_id,
+        body.confirm_high_value,
+        body.confirm_over_budget,
     )
 
 

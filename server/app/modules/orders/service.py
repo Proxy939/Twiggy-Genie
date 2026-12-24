@@ -21,6 +21,7 @@ from app.modules.carts.service import (
 )
 from app.modules.search.geo import user_location
 from app.modules.tracking import lifecycle
+from app.modules.users.service import get_profile
 from app.schemas.orders import (
     Address,
     OrderGroup,
@@ -42,6 +43,8 @@ async def preview_order(
         raise RuleError("Your cart is empty.", "E_CART_EMPTY")
     await check_lines(session, state)
     total = state.total
+    budget = state.profile.default_budget_inr
+    over_budget = budget is not None and total > budget
     confirmation = OrderConfirmation(
         id="conf_" + secrets.token_hex(16),  # 128 random bits
         user_id=user_id,
@@ -62,6 +65,8 @@ async def preview_order(
         total_inr=total,
         eta_minutes=state.eta,
         high_value=confirmation.high_value,
+        over_budget=over_budget,
+        budget_inr=budget,
         delivery_address=_address(state.profile),
         warnings=warnings(total, state.profile),
     )
@@ -83,6 +88,7 @@ async def place_order(
     user_id: uuid.UUID,
     confirmation_id: str | None,
     confirm_high_value: bool = False,
+    confirm_over_budget: bool = False,
 ) -> OrderOut:
     """One transaction: ownership, expiry, single-use consumption, cart unchanged, guards."""
     confirmation_id = (confirmation_id or "").strip()
@@ -105,19 +111,40 @@ async def place_order(
         raise ConflictError(
             "This confirmation expired. Call preview_order again.", "E_CONFIRMATION_EXPIRED"
         )
-    # The first high-value attempt is always refused and recorded, so the agent must ask again
-    # even when it sends confirm_high_value=true straight away. The confirmation stays usable.
-    if confirmation.high_value and (
-        not confirm_high_value or confirmation.reconfirm_requested_at is None
-    ):
+    profile = await get_profile(session, user_id)
+    budget = profile.default_budget_inr
+    over_budget = budget is not None and confirmation.total_inr > budget
+    needs_reconfirm = confirmation.high_value or over_budget
+    # When both rules trigger, one refusal names both reasons and either flag covers both.
+    confirmed = (confirmation.high_value and confirm_high_value) or (
+        over_budget and confirm_over_budget
+    )
+    # The first high-value or over-budget attempt is always refused and recorded, so the agent
+    # must ask again even when it sends a confirm flag straight away. The confirmation stays usable.
+    if needs_reconfirm and (not confirmed or confirmation.reconfirm_requested_at is None):
         if confirmation.reconfirm_requested_at is None:
             confirmation.reconfirm_requested_at = datetime.now(UTC)
             await session.commit()
+        if confirmation.high_value and over_budget:
+            raise ConflictError(
+                f"The total is above ₹{settings.high_value_threshold_inr} and above your "
+                f"₹{budget} budget. Ask the user to confirm again, then retry with "
+                "confirm_high_value=true.",
+                "E_HIGH_VALUE_RECONFIRM",
+                {"total_inr": confirmation.total_inr, "budget_inr": budget},
+            )
+        if confirmation.high_value:
+            raise ConflictError(
+                f"The total is above ₹{settings.high_value_threshold_inr}. Ask the user to "
+                "confirm again, then retry with confirm_high_value=true.",
+                "E_HIGH_VALUE_RECONFIRM",
+                {"total_inr": confirmation.total_inr},
+            )
         raise ConflictError(
-            f"The total is above ₹{settings.high_value_threshold_inr}. Ask the user to confirm "
-            "again, then retry with confirm_high_value=true.",
-            "E_HIGH_VALUE_RECONFIRM",
-            {"total_inr": confirmation.total_inr},
+            f"The total is above your ₹{budget} budget. Ask the user to confirm again, then "
+            "retry with confirm_over_budget=true.",
+            "E_OVER_BUDGET_RECONFIRM",
+            {"total_inr": confirmation.total_inr, "budget_inr": budget},
         )
     # The conditional UPDATE is the replay guard: of two concurrent calls only one gets a row.
     consumed = await session.execute(

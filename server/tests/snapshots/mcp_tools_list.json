@@ -147,7 +147,7 @@
           "type": "array"
         },
         "requires_reconfirmation": {
-          "description": "True above the high-value limit: ask the user again before placing.",
+          "description": "True above the high-value limit or profile budget: ask the user again before placing.",
           "type": "boolean"
         },
         "restaurant": {
@@ -686,10 +686,14 @@
     }
   },
   {
-    "description": "Place the order previewed by preview_order. Call only after the user explicitly said yes to that preview. Each confirmation_id works once. When the preview was high_value, ask again and pass confirm_high_value=true only after a second explicit yes.",
+    "description": "Place the order previewed by preview_order. Call only after the user explicitly said yes to that preview. Each confirmation_id works once. When the preview was high_value or over_budget, ask again and pass confirm_high_value=true or confirm_over_budget=true only after a second explicit yes.",
     "inputSchema": {
       "properties": {
         "confirm_high_value": {
+          "default": false,
+          "type": "boolean"
+        },
+        "confirm_over_budget": {
           "default": false,
           "type": "boolean"
         },
@@ -1161,6 +1165,18 @@
         }
       },
       "properties": {
+        "budget_inr": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The user's profile default_budget_inr, when set."
+        },
         "confirmation_id": {
           "description": "Pass to place_order only after the user says yes.",
           "type": "string"
@@ -1185,6 +1201,11 @@
             "$ref": "#/$defs/CartItemOut"
           },
           "type": "array"
+        },
+        "over_budget": {
+          "default": false,
+          "description": "Total is above the profile default budget; place_order needs confirm_over_budget.",
+          "type": "boolean"
         },
         "restaurant": {
           "$ref": "#/$defs/CartRestaurant"
@@ -2062,7 +2083,7 @@
           "type": "array"
         },
         "requires_reconfirmation": {
-          "description": "True above the high-value limit: ask the user again before placing.",
+          "description": "True above the high-value limit or profile budget: ask the user again before placing.",
           "type": "boolean"
         },
         "restaurant": {

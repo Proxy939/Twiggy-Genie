@@ -665,7 +665,7 @@ export interface components {
             items: components["schemas"]["CartItemOut"][];
             /**
              * Requires Reconfirmation
-             * @description True above the high-value limit: ask the user again before placing.
+             * @description True above the high-value limit or profile budget: ask the user again before placing.
              */
             requires_reconfirmation: boolean;
             restaurant: components["schemas"]["CartRestaurant"] | null;
@@ -775,7 +775,7 @@ export interface components {
             owner_name: string;
             /**
              * Requires Reconfirmation
-             * @description True above the high-value limit: ask the user again before placing.
+             * @description True above the high-value limit or profile budget: ask the user again before placing.
              */
             requires_reconfirmation: boolean;
             restaurant: components["schemas"]["CartRestaurant"] | null;
@@ -1058,11 +1058,21 @@ export interface components {
              * @default false
              */
             confirm_high_value: boolean;
+            /**
+             * Confirm Over Budget
+             * @default false
+             */
+            confirm_over_budget: boolean;
             /** Confirmation Id */
             confirmation_id: string;
         };
         /** PreviewOut */
         PreviewOut: {
+            /**
+             * Budget Inr
+             * @description The user's profile default_budget_inr, when set.
+             */
+            budget_inr?: number | null;
             /**
              * Confirmation Id
              * @description Pass to place_order only after the user says yes.
@@ -1084,6 +1094,12 @@ export interface components {
             high_value: boolean;
             /** Items */
             items: components["schemas"]["CartItemOut"][];
+            /**
+             * Over Budget
+             * @description Total is above the profile default budget; place_order needs confirm_over_budget.
+             * @default false
+             */
+            over_budget: boolean;
             restaurant: components["schemas"]["CartRestaurant"];
             /** Total Inr */
             total_inr: number;

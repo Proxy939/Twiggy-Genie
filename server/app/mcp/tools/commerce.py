@@ -37,6 +37,8 @@ HINTS = {
     "E_CART_CHANGED": _REPREVIEW,
     "E_HIGH_VALUE_RECONFIRM": "Tell the user the total and ask again. Only after a new, explicit "
     "yes, retry with confirm_high_value=true.",
+    "E_OVER_BUDGET_RECONFIRM": "Tell the user the total and their budget and ask again. Only "
+    "after a new, explicit yes, retry with confirm_over_budget=true.",
     "E_ORDER_NOT_CANCELLABLE": "Tell the user plainly that the kitchen has started.",
     "E_ALREADY_CANCELLED": "Nothing to do; the order is cancelled.",
     "E_NOT_FOUND": "Check the id; only your own orders and cart are visible.",
@@ -151,14 +153,18 @@ def register(mcp: MCPServer) -> None:
     @mcp.tool(
         description="Place the order previewed by preview_order. Call only after the "
         "user explicitly said yes to that preview. Each confirmation_id works once. When "
-        "the preview was high_value, ask again and pass confirm_high_value=true only "
-        "after a second explicit yes."
+        "the preview was high_value or over_budget, ask again and pass "
+        "confirm_high_value=true or confirm_over_budget=true only after a second "
+        "explicit yes."
     )
     async def place_order(
         confirmation_id: Annotated[str, Field(description="From preview_order.")],
         confirm_high_value: bool = False,
+        confirm_over_budget: bool = False,
     ) -> OrderOut:
-        return await _run(orders.place_order, confirmation_id, confirm_high_value)
+        return await _run(
+            orders.place_order, confirmation_id, confirm_high_value, confirm_over_budget
+        )
 
     @mcp.tool(
         description="Status, timeline and remaining ETA of one of the user's orders. "

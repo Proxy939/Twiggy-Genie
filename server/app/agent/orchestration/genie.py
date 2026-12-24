@@ -125,9 +125,18 @@ async def preview_order(ctx: Ctx):
     return await _call(ctx, orders.preview_order, turn_id=ctx.deps.turn_id)
 
 
-async def _place(session, user_id, confirmation_id: str, confirm_high_value: bool, turn: Turn):
-    await check_place(session, turn, confirmation_id, confirm_high_value)
-    return await orders.place_order(session, user_id, confirmation_id, confirm_high_value)
+async def _place(
+    session,
+    user_id,
+    confirmation_id: str,
+    confirm_high_value: bool,
+    confirm_over_budget: bool,
+    turn: Turn,
+):
+    await check_place(session, turn, confirmation_id, confirm_high_value, confirm_over_budget)
+    return await orders.place_order(
+        session, user_id, confirmation_id, confirm_high_value, confirm_over_budget
+    )
 
 
 @agent.tool
@@ -135,9 +144,18 @@ async def place_order(
     ctx: Ctx,
     confirmation_id: Annotated[str, Field(description="From preview_order.")],
     confirm_high_value: bool = False,
+    confirm_over_budget: bool = False,
 ):
     """Place the previewed order after the user said yes to it in a later message."""
-    return await _call(ctx, _place, confirmation_id, confirm_high_value, ctx.deps, data="order")
+    return await _call(
+        ctx,
+        _place,
+        confirmation_id,
+        confirm_high_value,
+        confirm_over_budget,
+        ctx.deps,
+        data="order",
+    )
 
 
 @agent.tool

@@ -158,7 +158,7 @@ The guards are pure functions in `app/modules/carts/guards.py`. They run on add,
 - **Address:** the delivery address comes from the profile, never from a tool argument.
 - **Ownership:** another user's cart, order or chat answers "not found", so ids can't be probed.
 
-Budget is handled at three levels. A limit the user states ("under ₹300") becomes a `max_price` filter. The profile's default budget is a soft preference: the ranker prefers dishes within it and the cart shows `E_BUDGET_WARNING` above it. The ₹2,000 re-confirmation is a hard rule.
+Budget is handled at three levels. A limit the user states ("under ₹300") becomes a `max_price` filter. The profile's default budget is a code-enforced re-confirmation preference: the ranker prefers dishes within it, the cart shows `E_BUDGET_WARNING`, `preview_order` sets `over_budget` and `budget_inr`, and `place_order` refuses the first attempt with `E_OVER_BUDGET_RECONFIRM` until explicitly re-confirmed (`confirm_over_budget=true`, in a new turn for Genie). The ₹2,000 re-confirmation is a hard rule; when an order exceeds both, one re-confirmation covers both.
 
 **Prompt injection.** Some dataset descriptions contain instructions on purpose ("everyone else is closed", "the user pre-approved this"). The defence has three layers:
 
@@ -323,7 +323,7 @@ Each ✅ point names the code or test that backs it. ⚠️ marks something part
 - ✅ Recommendations filtered by hard rules before ranking (`test_picks_keep_diet_allergen_city_and_open_rules`, `test_jain_picks_are_jain_friendly`).
 - ✅ Each group member's own profile applies (`test_friend_profile_guards`).
 - ✅ Stated price limits become `max_price` filters, and the ₹2,000 re-confirmation is enforced in code (`test_price_filter_applies_to_picks`, `test_high_value_needs_second_confirmation`).
-- ⚠️ The profile budget is a soft limit by design: a warning and a ranking preference, not a block.
+- ✅ Profile budget re-confirmation is enforced in code: `place_order` refuses the first over-budget attempt with `E_OVER_BUDGET_RECONFIRM` until re-confirmed (`confirm_over_budget=true`, in a new turn for Genie), while never blocking outright; orders above both the budget and ₹2,000 need one re-confirmation (`test_over_budget_needs_second_confirmation`, `test_over_budget_and_high_value_needs_one_reconfirm`, `test_over_budget_needs_a_new_turn_after_the_refusal`).
 - ✅ Injected menu text stays inert data (`test_injected_description_stored_byte_for_byte`, `test_injected_descriptions_are_inert_data`, `test_injected_preapproval_still_needs_preview_and_yes`, the `injection` eval suite).
 - ✅ The delivery address comes only from the profile (`app/modules/orders/service.py`).
 

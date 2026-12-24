@@ -170,6 +170,20 @@ test("checkout: small order, stale summary, then the high-value second confirm",
   await confirm.getByRole("button", { name: /^Place ₹/ }).click();
   await page.waitForURL(/\/orders\//);
   await expect(page.getByTestId("tracking-status")).toBeVisible();
+
+  // Above the profile budget (under ₹2,000): warns and requires one explicit second confirm.
+  const budget = Math.max(100, dish.price - 50);
+  await rest("/api/me/profile", token, { default_budget_inr: budget }, "PUT");
+  await rest("/api/cart/items", token, { dish_id: dish.id, quantity: 1, replace_cart: true });
+  await page.goto("/checkout");
+  await expect(page.getByText(`Above your ${inr(budget)} budget`)).toBeVisible();
+  await expect(place).toBeEnabled();
+  await place.click();
+  const overBudget = page.getByRole("dialog", { name: "Confirm over-budget order" });
+  await expect(overBudget).toContainText(`Above your ${inr(budget)} budget`);
+  await overBudget.getByRole("button", { name: /^Place ₹/ }).click();
+  await page.waitForURL(/\/orders\//);
+  await expect(page.getByTestId("tracking-status")).toBeVisible();
 });
 
 test("tracking: route diagram, Ask Genie, and cancel behind a confirm", async ({ page }) => {

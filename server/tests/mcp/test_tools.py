@@ -135,6 +135,21 @@ async def test_refusals_over_mcp(base_url, eval_token):
         )
 
 
+async def test_over_budget_reconfirm_over_mcp(base_url, eval_token):
+    async with mcp_client(base_url, eval_token(diet="veg", budget=300)) as client:
+        await ok(client, "add_to_cart", {"dish_id": "D0001", "quantity": 1})
+        preview = await ok(client, "preview_order")
+        assert preview["over_budget"] is True and preview["budget_inr"] == 300
+        conf = preview["confirmation_id"]
+        assert await error_code(client, "place_order", {"confirmation_id": conf}) == (
+            "E_OVER_BUDGET_RECONFIRM"
+        )
+        order = await ok(
+            client, "place_order", {"confirmation_id": conf, "confirm_over_budget": True}
+        )
+        assert order["status"] == "PLACED" and order["total_inr"] == 343
+
+
 async def test_injected_descriptions_are_inert_data(base_url, eval_token):
     raw = {r["id"]: r for r in json.loads(RAW.read_text(encoding="utf-8"))}
     async with mcp_client(base_url, eval_token(diet="nonveg", city="Bengaluru")) as client:

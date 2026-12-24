@@ -35,10 +35,14 @@ def count_tool_call(turn: Turn) -> None:
 
 
 async def check_place(
-    session: AsyncSession, turn: Turn, confirmation_id: str, confirm_high_value: bool
+    session: AsyncSession,
+    turn: Turn,
+    confirmation_id: str,
+    confirm_high_value: bool,
+    confirm_over_budget: bool = False,
 ) -> None:
     """place_order from Genie needs a preview minted in an earlier user turn of this chat, and a
-    high-value retry needs a user turn after the backend's E_HIGH_VALUE_RECONFIRM refusal."""
+    high-value or over-budget retry needs a user turn after the backend's refusal."""
     confirmation = await session.scalar(
         select(OrderConfirmation).where(
             OrderConfirmation.id == (confirmation_id or "").strip(),
@@ -54,9 +58,19 @@ async def check_place(
             "E_CONFIRM_IN_NEXT_TURN",
         )
     asked_at = confirmation.reconfirm_requested_at
-    if confirm_high_value and asked_at is not None and asked_at >= turn.started_at:
+    if (
+        (confirm_high_value or confirm_over_budget)
+        and asked_at is not None
+        and asked_at >= turn.started_at
+    ):
+        if confirmation.high_value:
+            raise ConflictError(
+                "The user must confirm the high total again in a new message first.",
+                "E_HIGH_VALUE_RECONFIRM",
+                {"total_inr": confirmation.total_inr},
+            )
         raise ConflictError(
-            "The user must confirm the high total again in a new message first.",
-            "E_HIGH_VALUE_RECONFIRM",
+            "The user must confirm going above their budget in a new message first.",
+            "E_OVER_BUDGET_RECONFIRM",
             {"total_inr": confirmation.total_inr},
         )

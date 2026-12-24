@@ -43,7 +43,7 @@ export default function CheckoutPage() {
   const [error, setError] = useState<ApiError | null>(null);
   const [review, setReview] = useState(0);
   const [placing, setPlacing] = useState(false);
-  const [highValue, setHighValue] = useState(false);
+  const [reconfirm, setReconfirm] = useState<"high_value" | "over_budget" | null>(null);
   const placed = useRef(false);
 
   // A new preview on load and after every cart change, so the summary is always the one that gets placed.
@@ -65,20 +65,30 @@ export default function CheckoutPage() {
     };
   }, [me, cart, review]);
 
-  async function place(confirmHighValue = false) {
+  async function place(confirm?: "high_value" | "over_budget") {
     if (!preview) return;
     setPlacing(true);
     setError(null);
     try {
-      const order = await placeOrder(preview.confirmation_id, confirmHighValue);
+      const order = await placeOrder(
+        preview.confirmation_id,
+        confirm === "high_value",
+        confirm === "over_budget",
+      );
       placed.current = true;
       toast("Order placed");
       router.push(`/orders/${order.id}`);
       loadCart(); // the server emptied the cart
     } catch (e) {
       const err = asApi(e);
-      setHighValue(err.code === "E_HIGH_VALUE_RECONFIRM");
-      if (err.code !== "E_HIGH_VALUE_RECONFIRM") setError(err);
+      if (err.code === "E_HIGH_VALUE_RECONFIRM") {
+        setReconfirm("high_value");
+      } else if (err.code === "E_OVER_BUDGET_RECONFIRM") {
+        setReconfirm("over_budget");
+      } else {
+        setReconfirm(null);
+        setError(err);
+      }
       setPlacing(false);
     }
   }
@@ -159,8 +169,13 @@ export default function CheckoutPage() {
                   restaurantName={preview?.restaurant.name ?? cart?.restaurant?.name ?? ""}
                   items={lines.map((i) => ({ name: i.name, quantity: i.quantity, lineTotal: i.line_total_inr }))}
                   total={total}
-                  warnings={preview?.warnings}
+                  warnings={preview?.warnings.filter((w) => !(w.code === "E_BUDGET_WARNING" && preview.over_budget))}
                 >
+                  {preview?.over_budget && preview.budget_inr != null && (
+                    <InlineAlert tone="warn">
+                      Above your {rupees(preview.budget_inr)} budget. You&apos;ll confirm once more before placing.
+                    </InlineAlert>
+                  )}
                   {error && (
                     <CheckoutError
                       error={error}
@@ -184,11 +199,13 @@ export default function CheckoutPage() {
         )}
       </main>
       <HighValueDialog
-        open={highValue}
+        open={reconfirm !== null}
         total={total}
+        highValue={reconfirm === "high_value"}
+        budget={preview?.over_budget ? (preview.budget_inr ?? null) : null}
         busy={placing}
-        onConfirm={() => place(true)}
-        onClose={() => setHighValue(false)}
+        onConfirm={() => place(reconfirm ?? undefined)}
+        onClose={() => setReconfirm(null)}
       />
     </div>
   );

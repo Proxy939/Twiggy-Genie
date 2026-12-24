@@ -97,8 +97,11 @@ export const removeGroupItem = (id: string, dish_id: string) =>
 export const getGroupMessages = (id: string) => apiFetch<GroupChat>(`${groupPath(id)}/messages`);
 export const postGroupMessage = (id: string, body: string) => apiFetch<GroupChat>(`${groupPath(id)}/messages`, post({ body }));
 export const previewOrder = () => apiFetch<Preview>("/api/orders/preview", post());
-export const placeOrder = (confirmation_id: string, confirm_high_value = false) =>
-  apiFetch<Order>("/api/orders", post({ confirmation_id, confirm_high_value }));
+export const placeOrder = (
+  confirmation_id: string,
+  confirm_high_value = false,
+  confirm_over_budget = false,
+) => apiFetch<Order>("/api/orders", post({ confirmation_id, confirm_high_value, confirm_over_budget }));
 export const getOrder = (id: string) => apiFetch<Order>(`/api/orders/${encodeURIComponent(id)}`);
 export const listOrders = () => apiFetch<Order[]>("/api/orders");
 export const cancelOrder = (id: string) => apiFetch<Order>(`/api/orders/${encodeURIComponent(id)}/cancel`, post());

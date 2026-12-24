@@ -99,6 +99,35 @@ test("in-chat checkout card places the order", async ({ page }) => {
   expect(order.delivery_address.phone).toBe("+919876543210");
 });
 
+test("in-chat checkout card warns above budget and asks a second confirm", async ({ page }) => {
+  const { token } = await signupUser({ default_budget_inr: 100, address_text: "14 Residency Road" });
+  await rest("/api/cart/items", token, { dish_id: "D0001", quantity: 1, replace_cart: true });
+  const preview = await rest("/api/orders/preview", token, {});
+  expect(preview.over_budget).toBe(true);
+  let confirmed = false;
+  await page.route(`${API}/api/chat`, async (route) => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST" } });
+    const said = route.request().postDataJSON().messages.at(-1).parts.find((p: { type: string }) => p.type === "text").text;
+    if (/^place the order/i.test(said)) {
+      confirmed = true;
+      return fulfillStream(route, text("t2", "Confirmed."));
+    }
+    return fulfillStream(route, [...tool("c3", "preview_order", {}, preview), ...text("t1", "Ready to place?")]);
+  });
+  await signedIn(page, token);
+  await page.goto("/genie");
+  await page.getByLabel("Message Genie").fill("preview my order");
+  await page.getByLabel("Message Genie").press("Enter");
+
+  const card = page.getByRole("region", { name: "Checkout" });
+  await expect(card).toContainText("Above your ₹100 budget");
+  await card.getByRole("button", { name: "Place order" }).click();
+  const second = page.getByRole("dialog", { name: "Confirm over-budget order" });
+  await expect(second).toContainText("Above your ₹100 budget");
+  await second.getByRole("button", { name: /^Place ₹/ }).click();
+  await expect.poll(() => confirmed).toBe(true);
+});
+
 test("/orders opens the order view", async ({ page }) => {
   const { token } = await signupUser({ phone: "98765 43210", address_text: "14 Residency Road" });
   const order = await placeOrder(token);

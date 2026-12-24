@@ -1,5 +1,6 @@
 "use client";
 import { useId, useState } from "react";
+import { HighValueDialog } from "@/components/checkout/high-value-dialog";
 import { PaymentSection } from "@/components/checkout/payment-section";
 import { ClockIcon, MapPinIcon, StoreIcon } from "@/components/ui/icons";
 import { GenerateReveal } from "@/components/ui/generate-reveal";
@@ -127,7 +128,9 @@ export function ConfirmCard({
 }) {
   // Place order waits for every profile save, so the order snapshots the edited address and phone.
   const [saving, setSaving] = useState(0);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const a = preview.delivery_address;
+  const needsSecondConfirm = preview.high_value || Boolean(preview.over_budget);
   const saveProfile = async (patch: ProfileUpdate, key: "address_text" | "phone") => {
     setSaving((n) => n + 1);
     try {
@@ -205,22 +208,36 @@ export function ConfirmCard({
             <dd className="text-right font-bold tabular-nums text-ink-900">{rupees(preview.total_inr)}</dd>
           </dl>
 
-          {preview.high_value && (
+          {preview.high_value && preview.over_budget && preview.budget_inr != null ? (
+            <p className="rounded-thumb bg-chilli-50 px-3 py-2 text-meta font-medium text-chilli-700">
+              Above your {rupees(preview.budget_inr)} budget and above ₹2,000, so Genie will ask you to confirm once more.
+            </p>
+          ) : preview.high_value ? (
             <p className="rounded-thumb bg-chilli-50 px-3 py-2 text-meta font-medium text-chilli-700">
               This order is above ₹2,000, so Genie will ask you to confirm it twice.
             </p>
-          )}
-          {preview.warnings.map((w) => (
-            <p key={w.code} className="rounded-thumb bg-chilli-50 px-3 py-2 text-meta font-medium text-chilli-700">
-              {w.message}
+          ) : preview.over_budget && preview.budget_inr != null ? (
+            <p className="rounded-thumb bg-chilli-50 px-3 py-2 text-meta font-medium text-chilli-700">
+              Above your {rupees(preview.budget_inr)} budget, so Genie will ask you to confirm once more.
             </p>
-          ))}
+          ) : null}
+          {preview.warnings
+            .filter(
+              (w) =>
+                !(w.code === "E_BUDGET_WARNING" && preview.over_budget) &&
+                !(w.code === "E_ABOVE_2000" && preview.high_value),
+            )
+            .map((w) => (
+              <p key={w.code} className="rounded-thumb bg-chilli-50 px-3 py-2 text-meta font-medium text-chilli-700">
+                {w.message}
+              </p>
+            ))}
 
           {active && (
             <div className="flex flex-wrap gap-2 pt-1">
               <button
                 type="button"
-                onClick={onConfirm}
+                onClick={() => (needsSecondConfirm ? setConfirmOpen(true) : onConfirm())}
                 disabled={saving > 0}
                 aria-busy={saving > 0 || undefined}
                 className={`${btn} flex-1 sm:flex-none`}
@@ -234,6 +251,18 @@ export function ConfirmCard({
           )}
         </div>
       </section>
+      <HighValueDialog
+        open={confirmOpen}
+        total={preview.total_inr}
+        highValue={preview.high_value}
+        budget={preview.over_budget ? (preview.budget_inr ?? null) : null}
+        busy={false}
+        onConfirm={() => {
+          setConfirmOpen(false);
+          onConfirm();
+        }}
+        onClose={() => setConfirmOpen(false)}
+      />
     </GenerateReveal>
   );
 }

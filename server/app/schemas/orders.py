@@ -24,6 +24,15 @@ class PreviewOut(BaseModel):
     high_value: bool = Field(
         description="Total is above the high-value limit; place_order needs confirm_high_value."
     )
+    over_budget: bool = Field(
+        default=False,
+        description="Total is above the profile default budget; "
+        "place_order needs confirm_over_budget.",
+    )
+    budget_inr: int | None = Field(
+        default=None,
+        description="The user's profile default_budget_inr, when set.",
+    )
     delivery_address: Address = Field(description="From the user's profile; tools can't change it.")
     warnings: list[Notice]
 
@@ -31,6 +40,7 @@ class PreviewOut(BaseModel):
 class PlaceOrderIn(BaseModel):
     confirmation_id: str
     confirm_high_value: bool = False
+    confirm_over_budget: bool = False
 
 
 class OrderItemOut(BaseModel):
