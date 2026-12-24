@@ -1,6 +1,6 @@
 # Twiggy Genie client
 
-Next.js (App Router), React, TypeScript, Tailwind CSS v4.
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4. Requires Node 20+. See the [root README](../README.md) for the full setup and screenshots, and [ARCHITECTURE.md](../ARCHITECTURE.md) for how the parts fit together.
 
 ## Run
 
@@ -10,35 +10,38 @@ cp .env.example .env.local     # set NEXT_PUBLIC_API_URL
 npm run dev                    # http://localhost:3000
 npm run typecheck
 npm run build && npm start     # production mode
+npm run gen:api                # regenerate src/types/api.gen.ts from the server's OpenAPI snapshot
 ```
-
-Requires Node 20+.
 
 ## Screens
 
 | Route | Content |
 |---|---|
-| `/` | Chat with Genie (`useChat`, AI SDK UI message stream from `/api/chat`), tool steps, live cart, order summary with Confirm (sends "yes"), live order status, voice input and the voice output selector (Off, Browser, Genie voice; saved in `localStorage`). |
+| `/` | Landing page for signed-out visitors, with the backend status while the server wakes up. |
 | `/login`, `/signup` | Email and password, plus the profile on signup. |
-| `/restaurants`, `/restaurants/[id]` | Search with filters and menus. |
-| `/orders/[id]` | Live order timeline from the SSE stream. |
-| `/profile` | Profile editing, MCP token create and revoke, setup snippets for Claude, Cursor and MCP Inspector. |
+| `/home` | Cuisine tiles, quick filters and restaurant rails for your city. |
+| `/genie` | Chat with Genie: recommendation cards, tool steps, live cart, in-chat checkout dialog, tracking card, past chats, voice input, the voice selector (Off, Browser, Genie) and the reasoning switch. |
+| `/restaurants`, `/restaurants/[id]` | Search with filters, menus and the dish dialog. |
+| `/checkout` | Order summary, delivery details, Share cart and Place order. |
+| `/orders`, `/orders/[id]` | Order list, live tracking on a map over SSE, and the receipt. |
+| `/join/[token]`, `/group/[id]` | Join a shared cart, the group order page and the group chat with `@genie`. |
+| `/profile` | Profile editing, MCP token create and revoke, and setup snippets for MCP clients. |
 
-## Smoke test
+## Tests
 
 ```bash
 npm run build
-npx playwright test          # uses installed Edge; PW_CHANNEL=chrome for Chrome
+npx playwright test                # uses installed Edge; PW_CHANNEL=chrome for Chrome
 SMOKE_LIVE=1 npx playwright test   # real Genie, needs AI keys in server/.env
 ```
 
-It starts the API (`../server/.venv`) and the client unless they already run, and needs Postgres up. Without `SMOKE_LIVE`, `/api/chat` is stubbed; the cart, order and tracking data are real.
+Playwright starts the API (`../server/.venv`) and the client unless they already run, and needs PostgreSQL up. `PW_API_PORT` and `PW_WEB_PORT` change the ports. Without `SMOKE_LIVE`, `/api/chat` is stubbed, while the cart, order and tracking data are real.
 
 ## Environment
 
 | Variable | Purpose |
 |---|---|
-| `NEXT_PUBLIC_API_URL` | Base URL of the deployed server. Public and baked in at build time. |
+| `NEXT_PUBLIC_API_URL` | Base URL of the server. Public and baked in at build time. |
 
 Only `NEXT_PUBLIC_*` values reach the browser. Do not put secrets here. AI keys live on the server.
 
@@ -48,20 +51,19 @@ Only `NEXT_PUBLIC_*` values reach the browser. Do not put secrets here. AI keys 
 |---|---|
 | `app/` | Routes and layouts only. |
 | `components/ui/` | Generic, reusable UI with no business logic. |
-| `components/{chat,restaurants,dishes,cart,checkout,tracking,voice}/` | Feature components. |
-| `hooks/` | React hooks. |
-| `lib/api/` | The single API client (`apiFetch`) and typed endpoint functions. |
-| `lib/{auth,ai,streaming,utils}/` | Auth helpers, chat/voice helpers, stream parsing, small utilities. |
-| `services/` | Calls that combine API functions into use cases. |
-| `stores/` | Client state (cart, chat, session). |
-| `types/` | Request/response types matching `docs/API.md`. |
-| `styles/` | Global CSS. |
-
-Empty folders hold a `.gitkeep` so the layout exists in git. Delete it when you add a real file.
+| `components/{landing,home,chat,restaurants,dishes,cart,checkout,tracking,voice,layout}/` | Feature components. |
+| `hooks/` | React hooks (add to cart, live order, group sync, current user). |
+| `lib/api/client.ts` | The single API client and typed endpoint functions. |
+| `lib/ai/` | Voice and reasoning-switch helpers. |
+| `lib/utils/` | Formatting, menu and tracking helpers. |
+| `stores/` | Client state (cart, Genie, group, toasts). |
+| `types/` | Types generated from the server's OpenAPI snapshot (`api.gen.ts`) and their aliases (`api.ts`). |
+| `styles/` | Global CSS and fonts. |
+| `public/routes/` | Demo road routes per city for the tracking map. |
 
 ## Deploy
 
-**Vercel:** import the repo, set **Root Directory** to `client`, add `NEXT_PUBLIC_API_URL` (the deployed server URL), deploy. Add the Vercel domain to the server's `CORS_ORIGINS`.
+**Vercel:** import the repo, set **Root Directory** to `client`, add `NEXT_PUBLIC_API_URL` (the deployed server URL) and deploy. Add the Vercel domain to the server's `CORS_ORIGINS`.
 
 **Docker:**
 

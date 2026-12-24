@@ -58,8 +58,6 @@ Thumbs.db
 /.agents/
 /.kiro/
 /skills-lock.json
-# Held back until the owner approves publishing it.
-/ARCHITECTURE.md
 # Third-party UI reference screenshots and design notes (never publish).
 /uiux of food app/
 /design-reference/
