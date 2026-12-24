@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { rememberSpokenLanguage } from "@/lib/ai/voice";
 import { ApiError, transcribe } from "@/lib/api/client";
 
 const MAX_MS = 25_000; // the server takes clips under 30 s
@@ -35,7 +36,8 @@ export function MicButton({
       stream.getTracks().forEach((t) => t.stop());
       setState("working");
       try {
-        const { transcript } = await transcribe(new Blob(chunks, { type: r.mimeType }));
+        const { transcript, language_code } = await transcribe(new Blob(chunks, { type: r.mimeType }));
+        rememberSpokenLanguage(language_code);
         if (transcript.trim()) onText(transcript.trim());
         else onError("Genie didn't catch any words. Try again a little closer to the mic.");
       } catch (e) {
